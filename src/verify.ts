@@ -121,7 +121,10 @@ export async function verify(input: VerifyInput, options: VerifyOptions = {}): P
   checks.push({ check: "status", result: statusResult, detail: statusDetail });
 
   if (input.name?.trim()) {
-    const m = compareNames(input.name, company.name);
+    // Some registers also give the name in English (e.g. Israel); a match with either counts.
+    const names = [company.name, ...Object.entries(company.otherIds ?? {}).filter(([k]) => /name/i.test(k)).map(([, v]) => v)];
+    const rank = { same: 0, similar: 1, different: 2 } as const;
+    const m = names.map((n) => compareNames(input.name!, n)).sort((a, b) => rank[a] - rank[b])[0]!;
     checks.push(
       m === "same"
         ? { check: "name", result: "pass", detail: `The name matches the register: "${company.name}".` }

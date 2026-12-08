@@ -113,3 +113,27 @@ export function isValidLei(id: string): boolean {
   }
   return r === 1;
 }
+
+/**
+ * Taiwan unified business number (統一編號): 8 digits, weights 1,2,1,2,1,2,4,1, digit sums of the
+ * products added up must be divisible by 5. If the 7th digit is 7, its product (28) may count as 1 or 0.
+ */
+export function isValidTwUbn(id: string): boolean {
+  if (!/^\d{8}$/.test(id)) return false;
+  const d = digits(id);
+  const sum = d.reduce((s, x, i) => {
+    const p = x * [1, 2, 1, 2, 1, 2, 4, 1][i]!;
+    return s + Math.floor(p / 10) + (p % 10);
+  }, 0);
+  return sum % 5 === 0 || (d[6] === 7 && (sum + 1) % 5 === 0);
+}
+
+/** Israeli company number (מספר חברה): 9 digits, weights 1,2,1,2,… with digit sums, total divisible by 10. */
+export function isValidIlCompanyNumber(id: string): boolean {
+  if (!/^\d{9}$/.test(id)) return false;
+  const sum = digits(id).reduce((s, x, i) => {
+    const p = x * (i % 2 ? 2 : 1);
+    return s + (p > 9 ? p - 9 : p);
+  }, 0);
+  return sum % 10 === 0;
+}
