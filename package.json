@@ -1,6 +1,7 @@
 {
   "name": "company-registry",
   "version": "0.1.0",
+  "mcpName": "io.github.b33nthere/company-registry",
   "description": "Look up companies in official government business registers (CH, CZ, EE, FI, FR, GB, LT, LV, NO, PL, RO, SK), the global LEI register, and check EU VAT numbers. One API, one data shape. Library, CLI and MCP server, zero dependencies.",
   "keywords": [
     "company",
@@ -50,7 +51,8 @@
     "company-registry-mcp": "dist/mcp-bin.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "server.json"
   ],
   "engines": {
     "node": ">=20"

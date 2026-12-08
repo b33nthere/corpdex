@@ -78,13 +78,13 @@ Missing your country? Adding one is about 100 lines. [Here is how.](CONTRIBUTING
 
 The MCP server gives your assistant six tools: `lookup_company`, `search_companies`, `lookup_companies` (many at once), `lookup_lei`, `check_vat` and `list_countries`. All of them only read public data.
 
-Every tool below runs the same command: **`npx -y -p company-registry company-registry-mcp`**. Pick yours:
+Every tool below runs the same command: **`npx -y company-registry mcp`**. Pick yours:
 
 <details open>
 <summary><b>Claude Code</b></summary>
 
 ```sh
-claude mcp add company-registry -- npx -y -p company-registry company-registry-mcp
+claude mcp add company-registry -- npx -y company-registry mcp
 ```
 
 Add `--scope user` to have it in every project.
@@ -101,7 +101,7 @@ Settings → Developer → Edit Config, then add:
   "mcpServers": {
     "company-registry": {
       "command": "npx",
-      "args": ["-y", "-p", "company-registry", "company-registry-mcp"]
+      "args": ["-y", "company-registry", "mcp"]
     }
   }
 }
@@ -115,7 +115,7 @@ The file is `claude_desktop_config.json` in `~/Library/Application Support/Claud
 <summary><b>OpenAI Codex</b> (CLI and IDE extension)</summary>
 
 ```sh
-codex mcp add company-registry -- npx -y -p company-registry company-registry-mcp
+codex mcp add company-registry -- npx -y company-registry mcp
 ```
 
 Or add to `~/.codex/config.toml`:
@@ -123,7 +123,7 @@ Or add to `~/.codex/config.toml`:
 ```toml
 [mcp_servers.company-registry]
 command = "npx"
-args = ["-y", "-p", "company-registry", "company-registry-mcp"]
+args = ["-y", "company-registry", "mcp"]
 ```
 
 </details>
@@ -132,7 +132,7 @@ args = ["-y", "-p", "company-registry", "company-registry-mcp"]
 <summary><b>Google Antigravity</b></summary>
 
 ```sh
-agy mcp add company-registry -- npx -y -p company-registry company-registry-mcp
+agy mcp add company-registry -- npx -y company-registry mcp
 ```
 
 Or add to `~/.gemini/config/mcp_config.json` (all workspaces) or `.agents/mcp_config.json` (one workspace):
@@ -142,7 +142,7 @@ Or add to `~/.gemini/config/mcp_config.json` (all workspaces) or `.agents/mcp_co
   "mcpServers": {
     "company-registry": {
       "command": "npx",
-      "args": ["-y", "-p", "company-registry", "company-registry-mcp"]
+      "args": ["-y", "company-registry", "mcp"]
     }
   }
 }
@@ -160,7 +160,7 @@ Add to `~/.gemini/settings.json` (or `.gemini/settings.json` in a project):
   "mcpServers": {
     "company-registry": {
       "command": "npx",
-      "args": ["-y", "-p", "company-registry", "company-registry-mcp"]
+      "args": ["-y", "company-registry", "mcp"]
     }
   }
 }
@@ -180,7 +180,7 @@ Add to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
   "mcpServers": {
     "company-registry": {
       "command": "npx",
-      "args": ["-y", "-p", "company-registry", "company-registry-mcp"]
+      "args": ["-y", "company-registry", "mcp"]
     }
   }
 }
@@ -192,7 +192,7 @@ Add to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
 <summary><b>VS Code</b> (GitHub Copilot agent mode)</summary>
 
 ```sh
-code --add-mcp '{"name":"company-registry","type":"stdio","command":"npx","args":["-y","-p","company-registry","company-registry-mcp"]}'
+code --add-mcp '{"name":"company-registry","type":"stdio","command":"npx","args":["-y","company-registry","mcp"]}'
 ```
 
 Or run **MCP: Add Server** from the Command Palette and choose a stdio command.
@@ -209,7 +209,7 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
   "mcpServers": {
     "company-registry": {
       "command": "npx",
-      "args": ["-y", "-p", "company-registry", "company-registry-mcp"]
+      "args": ["-y", "company-registry", "mcp"]
     }
   }
 }
@@ -227,7 +227,7 @@ Add to your Zed settings (`zed: open settings`). Zed calls MCP servers `context_
   "context_servers": {
     "company-registry": {
       "command": "npx",
-      "args": ["-y", "-p", "company-registry", "company-registry-mcp"],
+      "args": ["-y", "company-registry", "mcp"],
       "env": {}
     }
   }
@@ -249,7 +249,7 @@ Both use the common `mcpServers` format:
   "mcpServers": {
     "company-registry": {
       "command": "npx",
-      "args": ["-y", "-p", "company-registry", "company-registry-mcp"]
+      "args": ["-y", "company-registry", "mcp"]
     }
   }
 }
@@ -260,16 +260,28 @@ Both use the common `mcpServers` format:
 <details>
 <summary><b>Any other MCP client</b></summary>
 
-It is a standard stdio server: command `npx`, arguments `-y -p company-registry company-registry-mcp`. Or install it globally with `npm install -g company-registry` and run `company-registry-mcp`.
+It is a standard stdio server: command `npx`, arguments `-y company-registry mcp`. Or install it globally with `npm install -g company-registry` and run `company-registry mcp`.
+
+Every release is also published to the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.b33nthere/company-registry`, so clients that browse the registry can install it directly.
 
 </details>
 
 **Good to know:**
 
 - **UK companies** need a [free Companies House key](https://developer.company-information.service.gov.uk/). Add `"env": { "COMPANIES_HOUSE_API_KEY": "your-key" }` to the server entry (Codex: an `[mcp_servers.company-registry.env]` table; CLIs: `--env COMPANIES_HOUSE_API_KEY=your-key`).
-- **Windows:** if a client can't start `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "-p", "company-registry", "company-registry-mcp"]`.
+- **Windows:** if a client can't start `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "company-registry", "mcp"]`.
 
 Then just ask: *"Is the Norwegian company 974760673 still active?"* or *"Check these five suppliers' VAT numbers."*
+
+### Run it as a remote server (HTTP)
+
+Tools like claude.ai connectors or ChatGPT need a URL instead of a command. The same server speaks MCP over Streamable HTTP:
+
+```sh
+npx -y company-registry mcp --http --port 3000      # http://127.0.0.1:3000/mcp
+```
+
+To host it for others, run it with `--host 0.0.0.0` behind HTTPS, use the [Dockerfile](Dockerfile), or deploy the [Cloudflare Worker example](examples/cloudflare-worker.mjs). It is stateless, checks the `Origin` header, and limits each IP to 60 requests a minute when it is reachable from outside (`--rate-limit` changes that).
 
 ## API reference
 

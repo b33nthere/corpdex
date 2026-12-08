@@ -13,3 +13,6 @@ export type { HttpOptions } from "./http.js";
 export * as validators from "./validators.js";
 export { VERSION, USER_AGENT } from "./version.js";
 export type * from "./types.js";
+export { handle as handleMcpMessage, TOOLS as MCP_TOOLS } from "./mcp.js";
+export { createMcpHttpHandler, serveHttp } from "./mcp-http.js";
+export type { McpHttpOptions, ServeHttpOptions } from "./mcp-http.js";

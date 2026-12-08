@@ -19,6 +19,7 @@ Usage
   company-registry batch [file]               Look up many: one "<country> <id>" per line (file or stdin)
   company-registry validate <country> <id>    Check the id's format and check digit (offline)
   company-registry countries                  List supported countries
+  company-registry mcp [--http]               Start the MCP server for AI assistants (see: mcp --help)
 
 Options
   -j, --json            Print JSON

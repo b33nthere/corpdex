@@ -12,6 +12,9 @@ import { checkVat } from "./vies.js";
 
 const PROTOCOL_VERSION = "2025-06-18";
 
+/** Protocol versions this server can speak. It only uses tools, which work the same in all of them. */
+export const SUPPORTED_PROTOCOL_VERSIONS = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
+
 const countryList = () => countries().map((c) => c.country).join(", ");
 
 /** All tools only read public data from remote registers. */
@@ -157,7 +160,7 @@ export async function handle(msg: Request, opts: RegistryOptions = {}): Promise<
   switch (msg.method) {
     case "initialize":
       return reply({
-        protocolVersion: typeof msg.params?.protocolVersion === "string" ? msg.params.protocolVersion : PROTOCOL_VERSION,
+        protocolVersion: SUPPORTED_PROTOCOL_VERSIONS.includes(String(msg.params?.protocolVersion)) ? String(msg.params?.protocolVersion) : PROTOCOL_VERSION,
         capabilities: { tools: {} },
         serverInfo: { name: "company-registry", version: VERSION },
         instructions: `Look up companies in official government registers (${countryList()}), in the worldwide LEI register, and check EU VAT numbers. Data comes live from the registers; cite the source URL when you use it.`,

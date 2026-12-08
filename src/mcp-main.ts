@@ -1,0 +1,52 @@
+import { parseArgs } from "node:util";
+import { serve } from "./mcp.js";
+import { serveHttp } from "./mcp-http.js";
+import { VERSION } from "./version.js";
+
+export const MCP_HELP = `company-registry mcp ${VERSION}
+MCP server for official company registers.
+
+  company-registry mcp                       stdio (what desktop and CLI clients start)
+  company-registry mcp --http [--port 3000]  Streamable HTTP on http://127.0.0.1:3000/mcp
+
+Options for --http
+  --port <n>             default 3000, or $PORT
+  --host <addr>          default 127.0.0.1; 0.0.0.0 to accept outside connections
+  --allow-origin <url>   allow a browser origin (repeatable, "*" for all)
+  --rate-limit <n>       requests per minute per IP (default 60 when not on 127.0.0.1, 0 = off)
+
+Environment: COMPANIES_HOUSE_API_KEY enables GB.
+`;
+
+/** Start the MCP server (stdio by default, HTTP with --http). Used by `company-registry mcp` and `company-registry-mcp`. */
+export async function runMcp(argv: string[]): Promise<void> {
+  const { values: o } = parseArgs({
+    args: argv,
+    options: {
+      http: { type: "boolean" },
+      port: { type: "string" },
+      host: { type: "string" },
+      "allow-origin": { type: "string", multiple: true },
+      "rate-limit": { type: "string" },
+      help: { type: "boolean", short: "h" },
+      version: { type: "boolean", short: "v" },
+    },
+  });
+  const registry = { apiKeys: { GB: process.env.COMPANIES_HOUSE_API_KEY } };
+
+  if (o.help) return void process.stdout.write(MCP_HELP);
+  if (o.version) return void process.stdout.write(VERSION + "\n");
+  if (o.http) {
+    const { url } = await serveHttp({
+      ...registry,
+      port: Number(o.port ?? process.env.PORT ?? 3000),
+      host: o.host,
+      allowedOrigins: o["allow-origin"],
+      rateLimitPerMinute: o["rate-limit"] !== undefined ? Number(o["rate-limit"]) : undefined,
+    });
+    process.stderr.write(`company-registry MCP server listening on ${url}\n`);
+    return;
+  }
+  // stdout is the protocol channel: log only to stderr.
+  serve(process.stdin, (line) => process.stdout.write(line), registry);
+}

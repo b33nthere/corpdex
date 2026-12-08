@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.b33nthere/company-registry",
+  "title": "Company Registry",
+  "description": "Look up companies in official government registers of 12 countries, the LEI register and EU VAT.",
+  "repository": { "url": "https://github.com/b33nthere/company-registry", "source": "github", "id": "1489015639" },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "company-registry",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "packageArguments": [{ "type": "positional", "value": "mcp" }],
+      "environmentVariables": [
+        {
+          "name": "COMPANIES_HOUSE_API_KEY",
+          "description": "Optional. Free Companies House API key, only needed for UK (GB) companies.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
