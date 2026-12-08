@@ -2,8 +2,8 @@
 
 # corpdex
 
-**Look up any company in its country's official business register, by its ID.**<br>
-12 national registers, the global LEI register and EU VAT checks. One API, one data shape.<br>
+**Look up and verify companies in official government registers.**<br>
+14 national registers, the global LEI register and EU VAT checks. One API, one data shape.<br>
 Library, CLI, and an MCP server for Claude, Codex, Gemini, Cursor and other AI tools.
 
 [![CI](https://github.com/b33nthere/corpdex/actions/workflows/ci.yml/badge.svg)](https://github.com/b33nthere/corpdex/actions/workflows/ci.yml)
@@ -24,7 +24,8 @@ Every country runs its own company register, with its own API, ID format and fie
 - **Official sources only.** Data comes live from government registers, never from scrapers or paid aggregators.
 - **Same result everywhere.** Name, status, address, legal form and VAT number in one `Company` object, whatever the country.
 - **Safe input.** IDs are cleaned up and their check digit is verified offline, before any request is sent.
-- **Built for AI agents.** The MCP server lets an assistant check a real company instead of guessing.
+- **Verify in one call.** `verify()` checks that a company exists, is active, has the name you were given, a valid EU VAT number and an LEI, and gives a pass / warn / fail verdict.
+- **Built for AI agents.** The MCP server lets an assistant check a real company instead of guessing, with ready-made prompts for vetting suppliers and invoices.
 - **Small and robust.** Zero dependencies, automatic retries for busy registers, one file per country.
 
 ## Quick start
@@ -33,6 +34,7 @@ Every country runs its own company register, with its own API, ID format and fie
 
 ```sh
 npx corpdex CZ 00006947              # look up a company
+npx corpdex verify CZ 00006947 --name "Ministerstvo financí"   # verify it
 npx corpdex CZ00006947               # the same, written as one word
 npx corpdex search NO "bakeri"       # search by name
 npx corpdex vat CZ00006947           # check an EU VAT number
@@ -53,6 +55,29 @@ const company = await lookup("NO", "974 760 673");
 console.log(company?.name, company?.status); // "REGISTERENHETEN I BRØNNØYSUND" "active"
 ```
 
+**Verify a supplier** before you pay it:
+
+```ts
+import { verify } from "corpdex";
+
+const r = await verify({ country: "CZ", id: "00006947", name: "Ministerstvo financí" });
+r.verdict; // "pass" | "warn" | "fail"
+r.checks;  // [{ check: "register", result: "pass", detail: "Found in ARES." }, { check: "status", … }, …]
+```
+
+```text
+$ npx corpdex verify CZ 00006947 --name "Ministerstvo financí"
+PASS  Ministerstvo financí (CZ 00006947)
+  ✓ register  Found in ARES.
+  ✓ status    The company is active.
+  ✓ name      The name matches the register: "Ministerstvo financí".
+  ✓ vat       VIES confirms CZ00006947 is a valid VAT number.
+  ✓ lei       LEI 3157007EFDLQABN47912 (ISSUED).
+  Source: https://ares.gov.cz/ekonomicke-subjekty?ico=00006947
+```
+
+Names are compared without accents, punctuation and legal-form words, so `CEZ a.s.` matches `ČEZ, a. s.`. A name that only partly matches gives `warn`.
+
 ## Supported registers
 
 | Code | Country | Register | ID | Search | Key |
@@ -63,12 +88,14 @@ console.log(company?.name, company?.status); // "REGISTERENHETEN I BRØNNØYSUND
 | FI | Finland | YTJ | Y-tunnus | ✅ | – |
 | FR | France | Recherche d'entreprises (SIRENE) | SIREN / SIRET | ✅ | – |
 | GB | United Kingdom | Companies House | Company number | ✅ | [free](https://developer.company-information.service.gov.uk/) |
+| IL | Israel | Registrar of Companies (open data) | מספר חברה (company number) | ✅ | – |
 | LT | Lithuania (beta) | Register of Legal Entities (open data) | Juridinio asmens kodas | ✅ | – |
 | LV | Latvia | Register of Enterprises (open data) | Reģistrācijas numurs | ✅ | – |
 | NO | Norway | Enhetsregisteret | Organisasjonsnummer | ✅ | – |
 | PL | Poland | KRS | KRS number | – | – |
 | RO | Romania | ANAF taxpayer register | CUI / CIF | – | – |
 | SK | Slovakia | RPO | IČO | ✅ | – |
+| TW | Taiwan | Company registration, Ministry of Economic Affairs (GCIS) | 統一編號 (UBN) | ✅ | – |
 | 🌍 | Worldwide | GLEIF (Legal Entity Identifiers) | LEI | ✅ | – |
 | 🇪🇺 | EU 27 + XI | VIES (VAT check) | VAT number | – | – |
 
@@ -76,7 +103,9 @@ Missing your country? Adding one is about 100 lines. [Here is how.](CONTRIBUTING
 
 ## Connect your AI tool
 
-The MCP server gives your assistant six tools: `lookup_company`, `search_companies`, `lookup_companies` (many at once), `lookup_lei`, `check_vat` and `list_countries`. All of them only read public data.
+The MCP server gives your assistant seven tools: `verify_company`, `lookup_company`, `search_companies`, `lookup_companies` (many at once), `lookup_lei`, `check_vat` and `list_countries`. All of them only read public data.
+
+It also offers three prompts, which most clients show as slash commands: **verify_supplier**, **find_company** and **check_invoice** (paste an invoice, get the supplier checked).
 
 Every tool below runs the same command: **`npx -y corpdex mcp`**. Pick yours:
 
@@ -289,13 +318,15 @@ To host it for others, run it with `--host 0.0.0.0` behind HTTPS, use the [Docke
 <summary><b>Functions</b></summary>
 
 ```ts
-import { lookup, lookupMany, search, lookupLei, searchLei, checkVat, validateId, countries, createMemoryCache } from "corpdex";
+import { lookup, lookupMany, search, verify, lookupLei, searchLei, findLei, checkVat, validateId, countries, createMemoryCache } from "corpdex";
 
 await lookup("FR", "120 027 016");              // Company | null
+await verify({ country: "FI", id: "0112038-9", name: "Nokia" }); // { verdict, checks, company, vat?, lei? }
 await search("FI", "nokia", { limit: 5 });      // SearchResult[]
 await lookupMany([{ country: "CZ", id: "00006947" }, { country: "NO", id: "974760673" }]);
 await lookupLei("OW6OFBNCKXC4US5C7523");        // Company | null (worldwide)
 await searchLei("Equinor");                     // SearchResult[]
+await findLei("CZ", "45274649");                // the LEI of a company, by its national ID
 await checkVat("CZ00006947");                   // { valid, name?, address?, ... }
 validateId("FI", "0112038-9");                  // true (offline, no request)
 countries();                                    // supported registers
@@ -303,6 +334,7 @@ countries();                                    // supported registers
 
 `lookup` returns `null` when the register has no such company. Any other problem throws a `RegistryError`.
 `lookupMany` never throws for one item: each result has `company` or `error`.
+`verify` throws only for an invalid ID or an unsupported country. A register, VIES or GLEIF being down becomes a `warn` or `skipped` check. Pass `{ lei: false }` to skip the LEI lookup.
 
 </details>
 
@@ -376,18 +408,19 @@ A field the register does not publish is left out, never guessed.
 ```text
 corpdex <country> <id>           look up one company (or <country><id> as one word)
 corpdex search <country> <name>  search by name
+corpdex verify <country> <id>    verify a company (--name, --vat)
 corpdex vat <vat-id>             check an EU VAT number
 corpdex lei <LEI or name>        global LEI register
 corpdex batch [file]             look up a list (file or stdin)
 corpdex validate <country> <id>  offline check-digit test
 corpdex countries                list supported registers
 
---json  --csv  --limit <n>  --timeout <ms>  --version  --help
+--json  --csv  --name <name>  --vat <vat-id>  --limit <n>  --timeout <ms>  --version  --help
 ```
 
 A batch file has one company per line, as `CZ 00006947`, `CZ,00006947` or `CZ00006947`. A header row, blank lines and `#` comments are skipped, so a two-column CSV export works as it is.
 
-Exit codes: `0` all found or valid · `1` something not found or invalid · `2` error.
+Exit codes: `0` all found or valid · `1` something not found or invalid · `2` error. `verify` exits `0` on pass, `1` on fail and `3` when something needs a look.
 For GB, set `COMPANIES_HOUSE_API_KEY`.
 
 </details>
@@ -414,6 +447,8 @@ Each country is one adapter file in [`src/adapters/`](src/adapters). It cleans u
   - **LV:** shows dissolved companies as inactive, but cannot tell when a company is in liquidation. The portal reloads the data every day; for about an hour after that, a lookup that finds nothing answers `unavailable` instead of "not found".
   - **EE:** uses the register website's search endpoint, as there is no JSON API.
   - **PL:** covers companies (KRS), but not sole traders (CEIDG).
+  - **TW:** covers companies (公司), not sole proprietorships (商業). Name search finds registered (active) companies only.
+  - **IL:** names are in Hebrew, with the English name in `otherIds` when the register has one. Search works in both languages.
   - **LEI:** covers mostly firms active in financial markets.
 - **Registers change.** If a lookup breaks, [tell us](https://github.com/b33nthere/corpdex/issues/new?template=register-changed.yml). A weekly CI job checks every register live.
 

@@ -8,8 +8,11 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
-- Lookup by national ID for CH (UID register), CZ (ARES), EE (e-Business Register), FI (YTJ), FR (Recherche d'entreprises), GB (Companies House), LT (Register of Legal Entities), LV (Register of Enterprises), NO (Enhetsregisteret), PL (KRS), RO (ANAF) and SK (RPO).
-- Search by name for CH, CZ, EE, FI, FR, GB, LT, LV, NO and SK, with results sorted by how well the name matches.
+- Lookup by national ID for CH (UID register), CZ (ARES), EE (e-Business Register), FI (YTJ), FR (Recherche d'entreprises), GB (Companies House), IL (Registrar of Companies), LT (Register of Legal Entities), LV (Register of Enterprises), NO (Enhetsregisteret), PL (KRS), RO (ANAF), SK (RPO) and TW (GCIS).
+- Search by name for CH, CZ, EE, FI, FR, GB, IL, LT, LV, NO, SK and TW, with results sorted by how well the name matches.
+- `verify()`, `corpdex verify` and the MCP tool `verify_company`: one call checks register, status, name, EU VAT number and LEI, with a pass / warn / fail verdict.
+- `findLei()`: the LEI of a company, by its national ID.
+- MCP prompts `verify_supplier`, `find_company` and `check_invoice`.
 - Worldwide lookup and name search in the GLEIF LEI register (`lookupLei`, `searchLei`).
 - Optional cache (`cache` option, `createMemoryCache`), on by default in the MCP server.
 - Full official legal-form code lists for CZ (ČSÚ) and FR (INSEE).
@@ -20,4 +23,4 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Command-line tool `corpdex`, with `lei`, `batch` (table, CSV or JSON) and one-word ids like `CZ12345679`.
 - MCP server, started with `corpdex mcp` (or `corpdex-mcp`), over stdio or Streamable HTTP (`--http`, with Origin checks and per-IP rate limiting). `createMcpHttpHandler` runs it on Cloudflare Workers, Deno or Bun; a Dockerfile is included.
 - `server.json` for the official MCP Registry and a tag-triggered release workflow (npm with provenance, MCP Registry).
-- MCP tools `lookup_company`, `search_companies`, `lookup_companies`, `lookup_lei`, `check_vat` and `list_countries`, all marked read-only and returning structured content.
+- MCP tools `verify_company`, `lookup_company`, `search_companies`, `lookup_companies`, `lookup_lei`, `check_vat` and `list_countries`, all marked read-only and returning structured content.
