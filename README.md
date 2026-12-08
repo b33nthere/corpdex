@@ -1,121 +1,131 @@
+<div align="center">
+
 # company-registry
 
-Look up a company in its country's **official government business register** by its national ID, and get the same clean data shape back for every country. Check EU VAT numbers too.
+**Look up any company in its country's official business register, by its ID.**<br>
+One API and one data shape for every country. Library, CLI and MCP server for AI assistants.
 
-It works as a **TypeScript/JavaScript library**, a **command-line tool**, and an **MCP server**, so AI assistants like Claude can look up real companies instead of guessing.
+[![CI](https://github.com/b33nthere/company-registry/actions/workflows/ci.yml/badge.svg)](https://github.com/b33nthere/company-registry/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node 20+](https://img.shields.io/badge/node-%E2%89%A520-339933)
+![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 
-- Data comes straight from the government registers. No scraping and no paid aggregators in between.
-- Zero runtime dependencies. Node.js 20 or newer.
-- IDs are checked offline (format and check digit) before any request is sent.
-- One file per country, so adding a new country is a small, self-contained pull request.
+[Quick start](#quick-start) · [Countries](#supported-countries) · [Use with Claude](#use-with-claude-mcp) · [API](#api-reference) · [Add your country](CONTRIBUTING.md#add-a-country)
 
-```text
-$ npx company-registry NO 923609016
-EQUINOR ASA
-  Status               active
-  Organisasjonsnummer  923609016
-  Legal form           Allmennaksjeselskap
-  Address              Forusbeen 50, 4035 STAVANGER
-  VAT                  NO923609016MVA
-  Registered           1972-09-18
-  Website              www.equinor.com
-  Source               Enhetsregisteret (Brønnøysundregistrene) · https://virksomhet.brreg.no/oppslag/enheter/923609016
+<img src="docs/demo.svg" alt="Terminal: looking up the Czech Ministry of Finance by its ID and checking its VAT number" width="760">
+
+</div>
+
+## Why
+
+Every country runs its own company register with its own API, ID format and field names. This package hides all of that:
+
+- **Official sources only.** Data comes straight from government registers, not from scrapers or paid aggregators.
+- **Same result everywhere.** Name, status, address, legal form and VAT number in one `Company` object, whatever the country.
+- **Safe input.** IDs are cleaned up and their check digit is verified offline, before any request is sent.
+- **Small.** Zero dependencies, one file per country.
+
+## Quick start
+
+**Command line**, no install needed:
+
+```sh
+npx company-registry CZ 00006947           # look up a company
+npx company-registry search NO "bakeri"    # search by name
+npx company-registry vat CZ00006947        # check an EU VAT number
 ```
 
-## How it works
-
-```text
- your input          normalize + validate         official register API          one data shape
- "CZ 123 45 679"  →  "12345679", check digit OK  →  ARES (Czech Ministry  →  { name, status, address,
-                     (no request if invalid)         of Finance)              legalForm, vatId, ... }
-```
-
-1. You pass a country code and an ID in whatever form people write it (spaces, dashes, a `CZ` prefix, a SIRET instead of a SIREN).
-2. The country's **adapter** normalizes it and verifies the check digit. An invalid ID fails right away with `invalid-id`, without touching the network.
-3. The adapter calls that country's public register API.
-4. The answer is mapped to one `Company` object. Every country returns the same fields, and `source` tells you exactly where the data came from and when.
-
-## Supported countries
-
-| Country | Register | ID | Lookup | Search by name | API key |
-|---|---|---|---|---|---|
-| CZ | ARES (Ministry of Finance) | IČO, 8 digits | ✅ | ✅ | no |
-| EE | e-Business Register (RIK) | Registrikood, 8 digits | ✅ | ✅ | no |
-| FI | YTJ (Finnish Patent and Registration Office) | Y-tunnus, `1234567-1` | ✅ | ✅ | no |
-| FR | API Recherche d'entreprises (INSEE SIRENE, RNE) | SIREN, 9 digits (SIRET and FR VAT accepted) | ✅ | ✅ | no |
-| GB | Companies House | Company number, 8 characters | ✅ | ✅ | [free key](https://developer.company-information.service.gov.uk/) |
-| NO | Enhetsregisteret (Brønnøysund Register Centre) | Organisasjonsnummer, 9 digits | ✅ | ✅ | no |
-| PL | KRS (National Court Register) | KRS number, 10 digits | ✅ | – | no |
-| SK | RPO (Statistical Office of the Slovak Republic) | IČO, 8 digits | ✅ | ✅ | no |
-| EU | VIES (European Commission) | VAT number, e.g. `CZ12345679` | ✅ | – | no |
-
-Your country is missing? See [Add a country](CONTRIBUTING.md#add-a-country). It is usually one file of about 100 lines.
-
-## Install
+**In your code:**
 
 ```sh
 npm install company-registry
 ```
 
-Or run the CLI without installing: `npx company-registry --help`.
+```ts
+import { lookup } from "company-registry";
 
-## Command line
+const company = await lookup("NO", "974 760 673");
+console.log(company?.name, company?.status); // "REGISTERENHETEN I BRØNNØYSUND" "active"
+```
+
+## Supported countries
+
+| Code | Country | Register | ID | Search | Key |
+|---|---|---|---|:---:|:---:|
+| CZ | Czechia | ARES | IČO | ✅ | – |
+| EE | Estonia | e-Business Register | Registrikood | ✅ | – |
+| FI | Finland | YTJ | Y-tunnus | ✅ | – |
+| FR | France | Recherche d'entreprises (SIRENE) | SIREN / SIRET | ✅ | – |
+| GB | United Kingdom | Companies House | Company number | ✅ | [free](https://developer.company-information.service.gov.uk/) |
+| NO | Norway | Enhetsregisteret | Organisasjonsnummer | ✅ | – |
+| PL | Poland | KRS | KRS number | – | – |
+| SK | Slovakia | RPO | IČO | ✅ | – |
+| EU | all 27 + XI | VIES (VAT check) | VAT number | – | – |
+
+Missing your country? Adding one is about 100 lines. [Here is how.](CONTRIBUTING.md#add-a-country)
+
+## Use with Claude (MCP)
+
+Give Claude (or any MCP client) four tools: `lookup_company`, `search_companies`, `check_vat`, `list_countries`.
+
+**Claude Code:**
 
 ```sh
-company-registry CZ 00006947              # look up one company
-company-registry search FI "kahvila"      # search by name
-company-registry vat CZ00006947          # check an EU VAT number in VIES
-company-registry validate NO 923609016    # offline check-digit test, no request
-company-registry countries                # list supported registers
-company-registry CZ 00006947 --json       # machine-readable output
+claude mcp add company-registry -- npx -y -p company-registry company-registry-mcp
 ```
 
-Exit codes: `0` found / valid, `1` not found / invalid, `2` error (bad input, register unavailable, timeout).
+**Claude Desktop** (`claude_desktop_config.json`):
 
-For GB, set `COMPANIES_HOUSE_API_KEY` in your environment.
-
-## Library
-
-```ts
-import { lookup, search, checkVat, validateId, RegistryError } from "company-registry";
-
-const company = await lookup("NO", "923 609 016");
-if (company) {
-  console.log(company.name, company.status, company.address?.formatted);
-} else {
-  console.log("No company with this ID");
-}
-
-const hits = await search("CZ", "ministerstvo financí", { limit: 5 });
-
-const vat = await checkVat("CZ00006947");
-console.log(vat.valid, vat.name);
-
-validateId("FI", "1234567-1"); // true, offline
-
-try {
-  await lookup("GB", "01234567"); // no API key given
-} catch (e) {
-  if (e instanceof RegistryError) console.log(e.code); // "needs-api-key"
+```json
+{
+  "mcpServers": {
+    "company-registry": {
+      "command": "npx",
+      "args": ["-y", "-p", "company-registry", "company-registry-mcp"]
+    }
+  }
 }
 ```
 
-`lookup` returns `null` when the register has no company with that ID. Everything else that goes wrong throws a `RegistryError`.
+Then ask: *"Is the Norwegian company 974760673 still active?"*
 
-### Options
+## API reference
 
-All functions take an optional last argument:
+<details>
+<summary><b>Functions</b></summary>
 
 ```ts
-await lookup("GB", "01234567", {
+import { lookup, search, checkVat, validateId, countries } from "company-registry";
+
+await lookup("FR", "120 027 016");          // Company | null
+await search("FI", "nokia", { limit: 5 });  // SearchResult[]
+await checkVat("CZ00006947");               // { valid, name?, address?, ... }
+validateId("FI", "0112038-9");              // true (offline, no request)
+countries();                                // supported registers
+```
+
+`lookup` returns `null` when the register has no such company. Any other problem throws a `RegistryError`.
+
+</details>
+
+<details>
+<summary><b>Options</b></summary>
+
+Every function takes an optional last argument:
+
+```ts
+await lookup("GB", "00102498", {
   apiKeys: { GB: process.env.COMPANIES_HOUSE_API_KEY },
-  timeoutMs: 5000,          // default 10000
-  fetch: myFetch,           // custom fetch (proxy, caching, tests)
-  userAgent: "my-app/1.0",  // default: company-registry/<version> (+repo URL)
+  timeoutMs: 5000,         // default 10000
+  fetch: myFetch,          // custom fetch: proxy, cache, tests
+  userAgent: "my-app/1.0", // default: company-registry/<version> (+repo URL)
 });
 ```
 
-### The data shape
+</details>
+
+<details>
+<summary><b>The <code>Company</code> object</b></summary>
 
 ```ts
 interface Company {
@@ -126,7 +136,7 @@ interface Company {
   status: "active" | "in-liquidation" | "inactive" | "unknown";
   legalForm?: string;
   address?: { formatted: string; street?: string; city?: string; postalCode?: string; country: string };
-  vatId?: string;           // when the register publishes it
+  vatId?: string;
   otherIds?: Record<string, string>;  // e.g. PL: { NIP, REGON }
   registeredOn?: string;    // YYYY-MM-DD
   dissolvedOn?: string;
@@ -135,83 +145,70 @@ interface Company {
 }
 ```
 
-Fields a register does not publish are left out, never invented.
+A field the register does not publish is left out, never guessed.
 
-### Errors
+</details>
 
-`RegistryError.code` is one of:
+<details>
+<summary><b>Errors</b></summary>
 
-| Code | Meaning |
+| `RegistryError.code` | Meaning |
 |---|---|
-| `invalid-id` | The ID has the wrong format or check digit. No request was made. |
-| `unsupported-country` | No adapter for this country (yet). |
-| `unsupported-operation` | The register has no name search (e.g. PL). |
-| `needs-api-key` | The register needs a key (GB) or rejected it. |
-| `rate-limited` | The register asked us to slow down (HTTP 429). |
+| `invalid-id` | Wrong format or check digit. No request was made. |
+| `unsupported-country` | No adapter for this country yet. |
+| `unsupported-operation` | This register has no name search (PL). |
+| `needs-api-key` | Key missing or rejected (GB). |
+| `rate-limited` | The register said slow down (HTTP 429). |
 | `timeout` | No answer within `timeoutMs`. |
-| `unavailable` | The register is down or returned something unexpected. |
+| `unavailable` | Register down or unexpected answer. |
 
-## MCP server (Claude and other AI assistants)
+</details>
 
-The package includes an MCP server with four tools: `lookup_company`, `search_companies`, `check_vat` and `list_countries`.
+<details>
+<summary><b>CLI options and exit codes</b></summary>
 
-Add it to Claude Desktop (`claude_desktop_config.json`):
+```text
+company-registry <country> <id>           look up one company
+company-registry search <country> <name>  search by name
+company-registry vat <vat-id>             check an EU VAT number
+company-registry validate <country> <id>  offline check-digit test
+company-registry countries                list supported registers
 
-```json
-{
-  "mcpServers": {
-    "company-registry": {
-      "command": "npx",
-      "args": ["-y", "-p", "company-registry", "company-registry-mcp"],
-      "env": { "COMPANIES_HOUSE_API_KEY": "optional, only for GB" }
-    }
-  }
-}
+--json  --limit <n>  --timeout <ms>  --version  --help
 ```
 
-Or in Claude Code:
+Exit codes: `0` found or valid · `1` not found or invalid · `2` error.
+For GB, set `COMPANIES_HOUSE_API_KEY`.
 
-```sh
-claude mcp add company-registry -- npx -y -p company-registry company-registry-mcp
+</details>
+
+<details>
+<summary><b>How it works</b></summary>
+
+```text
+"CZ 000 06 947"  →  adapter: normalize + check digit  →  ARES API  →  Company { ... }
+                    (invalid? stop, no request)
 ```
 
-Then ask things like *"Is the Norwegian company 923609016 still active, and what is its VAT number?"*
+Each country is one adapter file in [`src/adapters/`](src/adapters). It cleans up the ID, verifies it, calls the register through a shared HTTP helper (timeout, User-Agent, error mapping) and maps the answer to `Company`.
 
-The server speaks MCP over stdio (JSON-RPC 2.0) and has no dependencies of its own.
+</details>
 
-## Privacy and security
+## Good to know
 
-- The library talks only to the official register endpoints listed above, plus VIES. Nothing else, no telemetry.
-- Requests carry a neutral User-Agent naming this project. You can override it.
-- API keys are read from options or environment variables and are only sent to the register they belong to.
-- Text from registers is stripped of terminal control characters before the CLI prints it.
-- Tests run on invented companies with a fake `fetch`. They never call real registers.
-
-Registers publish company data, but some of it is about people (sole traders, board members). Use it according to the register's terms and your local data protection law.
-
-## Limitations
-
-Being honest about what this does not do (yet):
-
-- **EE** uses the public website's search endpoint of the e-Business Register, because the official open-data API is bulk files and SOAP. It works, but it is not a versioned API.
-- **PL** covers the KRS (companies). Sole traders live in CEIDG, which is not supported yet. KRS has no name-search API, and its status detection is a heuristic.
-- **GB** needs a free API key, so it is covered by tests but not by the live check in CI.
-- Legal-form codes are translated for the most common forms only. Others show the register's own text or code.
-- Registers change their APIs. If something breaks, [open an issue](https://github.com/b33nthere/company-registry/issues/new?template=register-changed.yml).
-
-## Development
-
-```sh
-npm install
-npm test            # unit tests, offline
-npm run typecheck
-npm run test:live   # smoke test against the real registers (needs internet)
-```
+- **Privacy.** Requests go only to the official registers and VIES. No telemetry. Some register data is about people (sole traders, board members), so use it within the register's terms and your data-protection law.
+- **Limits.** EE uses the register website's search endpoint, as there is no JSON API. PL covers companies (KRS) but not sole traders (CEIDG), and has no name search. Only common legal-form codes are translated.
+- **Registers change.** If a lookup breaks, [tell us](https://github.com/b33nthere/company-registry/issues/new?template=register-changed.yml). A weekly CI job also checks every register live.
 
 ## Contributing
 
-New countries are the most useful contribution. [CONTRIBUTING.md](CONTRIBUTING.md) walks you through it step by step, and [GOOD_FIRST_ISSUES.md](GOOD_FIRST_ISSUES.md) lists ready-to-pick tasks.
+New countries are the most valuable help. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or pick a task from [GOOD_FIRST_ISSUES.md](GOOD_FIRST_ISSUES.md).
+
+```sh
+npm install && npm test   # offline unit tests
+npm run test:live         # smoke test against the real registers
+```
 
 ## License
 
-[MIT](LICENSE). The data belongs to the respective registers and is subject to their terms.
+[MIT](LICENSE). Register data belongs to the registers and follows their terms.
