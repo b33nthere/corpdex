@@ -1,0 +1,64 @@
+{
+  "name": "company-registry",
+  "version": "0.1.0",
+  "description": "Look up companies in official government business registers (CZ, SK, PL, FR, FI, NO, EE, GB) and validate EU VAT numbers. One API, one data shape. Library, CLI and MCP server, zero dependencies.",
+  "keywords": [
+    "company",
+    "business-registry",
+    "company-lookup",
+    "kyb",
+    "vat",
+    "vies",
+    "ico",
+    "ares",
+    "brreg",
+    "siren",
+    "krs",
+    "companies-house",
+    "mcp",
+    "cli"
+  ],
+  "author": "b33nthere",
+  "license": "MIT",
+  "homepage": "https://github.com/b33nthere/company-registry#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/b33nthere/company-registry.git"
+  },
+  "bugs": {
+    "url": "https://github.com/b33nthere/company-registry/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "company-registry": "dist/bin.js",
+    "company-registry-mcp": "dist/mcp-bin.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:live": "npm run build && node scripts/live-check.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "typescript": "^5.6.0",
+    "vitest": "^4.1.12"
+  }
+}

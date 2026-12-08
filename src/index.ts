@@ -1,0 +1,13 @@
+export { lookup, search, validateId, normalizeId, countries } from "./registry.js";
+export type { RegistryOptions } from "./registry.js";
+export { checkVat, parseVatId, VIES_COUNTRIES } from "./vies.js";
+export type { VatOptions } from "./vies.js";
+export { builtinAdapters } from "./adapters/index.js";
+export * as adapters from "./adapters/index.js";
+export { RegistryError } from "./errors.js";
+export type { ErrorCode } from "./errors.js";
+export { createHttp } from "./http.js";
+export type { HttpOptions } from "./http.js";
+export * as validators from "./validators.js";
+export { VERSION, USER_AGENT } from "./version.js";
+export type * from "./types.js";

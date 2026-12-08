@@ -1,0 +1,29 @@
+name: New country
+description: Suggest (or volunteer to add) a country's business register
+labels: [new country]
+body:
+  - type: input
+    id: country
+    attributes:
+      label: Country
+      placeholder: "DK – Denmark"
+    validations:
+      required: true
+  - type: input
+    id: api
+    attributes:
+      label: Official register API
+      description: Link to the API documentation. It must be run by or for the government.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: ID format and check digit, licence, rate limits, whether a key is needed, whether name search exists.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Will you build it?
+      options:
+        - label: I would like to open the pull request myself

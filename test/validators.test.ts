@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { isValidEeRegistryCode, isValidIco, isValidLuhn, isValidOrgnr, isValidYTunnus } from "../src/validators.js";
+
+/** Add a line to a table to test a new id. Use invented numbers that happen to pass. */
+
+describe.each([
+  ["IČO (CZ/SK)", isValidIco, ["12345679", "87654326", "00000019"], ["12345678", "1234567", "abcdefgh", "123456790"]],
+  ["Luhn (FR SIREN)", isValidLuhn, ["123456782", "000000000"], ["123456789", "12345678a"]],
+  ["Y-tunnus (FI)", isValidYTunnus, ["1234567-1"], ["1234567-2", "12345671", "123456-1"]],
+  ["Organisasjonsnummer (NO)", isValidOrgnr, ["123456785"], ["123456789", "12345678"]],
+  ["Registrikood (EE)", isValidEeRegistryCode, ["12345678"], ["12345679", "1234567"]],
+])("%s", (_name, fn, valid, invalid) => {
+  it.each(valid)("accepts %s", (id) => expect(fn(id)).toBe(true));
+  it.each(invalid)("rejects %s", (id) => expect(fn(id)).toBe(false));
+});
+
+describe("IČO edge cases", () => {
+  it("remainder 0 gives check digit 1, remainder 1 gives 0", () => {
+    // 0000001x: sum = 1*2 = 2 → check 9;  find ids with r=0 and r=1 by brute force
+    const withRemainder = (r: number) => {
+      for (let n = 0; n < 1e7; n++) {
+        const s = String(n).padStart(7, "0");
+        const sum = [...s].reduce((acc, d, i) => acc + Number(d) * (8 - i), 0);
+        if (sum % 11 === r) return s;
+      }
+      throw new Error("none");
+    };
+    expect(isValidIco(withRemainder(0) + "1")).toBe(true);
+    expect(isValidIco(withRemainder(1) + "0")).toBe(true);
+  });
+});

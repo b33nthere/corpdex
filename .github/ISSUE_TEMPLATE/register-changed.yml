@@ -1,0 +1,22 @@
+name: Register changed / lookup broken
+description: A register returns errors or wrong data
+labels: [register changed]
+body:
+  - type: input
+    id: country
+    attributes:
+      label: Country
+    validations:
+      required: true
+  - type: input
+    id: id
+    attributes:
+      label: ID you tried
+      description: A public company ID is fine. Do not post data about private persons.
+  - type: textarea
+    id: error
+    attributes:
+      label: What you got
+      description: The error code or the wrong field, e.g. output of `company-registry CC ID --json`.
+    validations:
+      required: true

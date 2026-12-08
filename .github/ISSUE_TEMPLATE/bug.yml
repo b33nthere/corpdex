@@ -1,0 +1,21 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: The command or code you ran, what you expected, and what you got.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `company-registry --version` and `node --version`
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Please do not paste API keys or personal data.
