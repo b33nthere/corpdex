@@ -1,11 +1,15 @@
 import type { Adapter } from "../types.js";
+import { ch } from "./ch.js";
 import { cz } from "./cz.js";
 import { ee } from "./ee.js";
 import { fi } from "./fi.js";
 import { fr } from "./fr.js";
 import { gb } from "./gb.js";
+import { lt } from "./lt.js";
+import { lv } from "./lv.js";
 import { no } from "./no.js";
 import { pl } from "./pl.js";
+import { ro } from "./ro.js";
 import { sk } from "./sk.js";
 
 /**
@@ -13,6 +17,6 @@ import { sk } from "./sk.js";
  * Adding a country? Create `src/adapters/<code>.ts` and add it here.
  * See CONTRIBUTING.md → "Add a country".
  */
-export const builtinAdapters: Adapter[] = [cz, ee, fi, fr, gb, no, pl, sk];
+export const builtinAdapters: Adapter[] = [ch, cz, ee, fi, fr, gb, lt, lv, no, pl, ro, sk];
 
-export { cz, ee, fi, fr, gb, no, pl, sk };
+export { ch, cz, ee, fi, fr, gb, lt, lv, no, pl, ro, sk };

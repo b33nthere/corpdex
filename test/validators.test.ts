@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { isValidEeRegistryCode, isValidIco, isValidLuhn, isValidOrgnr, isValidYTunnus } from "../src/validators.js";
+import {
+  isValidChUid,
+  isValidEeRegistryCode,
+  isValidIco,
+  isValidLei,
+  isValidLtCode,
+  isValidLuhn,
+  isValidLvRegcode,
+  isValidOrgnr,
+  isValidRoCui,
+  isValidYTunnus,
+} from "../src/validators.js";
 
 /** Add a line to a table to test a new id. Use invented numbers that happen to pass. */
 
@@ -9,6 +20,11 @@ describe.each([
   ["Y-tunnus (FI)", isValidYTunnus, ["1234567-1"], ["1234567-2", "12345671", "123456-1"]],
   ["Organisasjonsnummer (NO)", isValidOrgnr, ["123456785"], ["123456789", "12345678"]],
   ["Registrikood (EE)", isValidEeRegistryCode, ["12345678"], ["12345679", "1234567"]],
+  ["Reģistrācijas numurs (LV)", isValidLvRegcode, ["49999999994"], ["49999999995", "4999999999"]],
+  ["Juridinio asmens kodas (LT)", isValidLtCode, ["123456786"], ["123456787", "12345678"]],
+  ["UID (CH)", isValidChUid, ["123456788"], ["123456789", "12345678"]],
+  ["CUI (RO)", isValidRoCui, ["12345674", "19"], ["12345675", "1", "12345678901"]],
+  ["LEI", isValidLei, ["EXAMPLE0BAKERY000006"], ["EXAMPLE0BAKERY000007", "example0bakery000006", "EXAMPLE0BAKERY0006"]],
 ])("%s", (_name, fn, valid, invalid) => {
   it.each(valid)("accepts %s", (id) => expect(fn(id)).toBe(true));
   it.each(invalid)("rejects %s", (id) => expect(fn(id)).toBe(false));

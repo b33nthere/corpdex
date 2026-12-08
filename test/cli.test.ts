@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { main, safe } from "../src/cli.js";
+import { main, parseBatch, safe } from "../src/cli.js";
 import { RegistryError } from "../src/errors.js";
 import type { Company } from "../src/types.js";
 
@@ -23,6 +23,17 @@ const deps = {
   },
   search: async () => [{ country: "CZ", id: "12345679", name: "Ukázková pekárna s.r.o.", status: "active" as const, city: "Vzorov" }],
   checkVat: async (v: string) => ({ valid: v.endsWith("9"), country: "CZ", number: "12345679", vatId: "CZ12345679", checkedAt: "x" }),
+  lookupLei: async (lei: string) => (lei === "EXAMPLE0BAKERY000006" ? { ...company, id: lei, idType: "LEI" } : null),
+  searchLei: async () => [{ country: "NO", id: "EXAMPLE0BAKERY000006", name: "Example Bakery Holding AS", status: "active" as const }],
+  lookupMany: async (items: { country: string; id: string }[]) =>
+    items.map((i) =>
+      i.id === "12345679"
+        ? { ...i, company }
+        : i.id === "down"
+          ? { ...i, error: { code: "unavailable", message: "down" } }
+          : { ...i, company: null },
+    ),
+  readInput: async () => "country,id\nCZ,12345679\n# comment\nCZ 99999999\n",
 } as never;
 
 function run(argv: string[], env: Record<string, string> = {}) {
@@ -96,6 +107,36 @@ describe("cli", () => {
   it("--help, --version", async () => {
     expect((await run(["--help"])).stdout).toContain("Usage");
     expect((await run(["-v"])).stdout).toMatch(/^\d+\.\d+\.\d+\n$/);
+  });
+
+  it("accepts the id glued to the country code", async () => {
+    const r = await run(["CZ12345679"]);
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain("Ukázková pekárna s.r.o.");
+  });
+
+  it("lei: looks up an LEI, or searches by name", async () => {
+    expect((await run(["lei", "EXAMPLE0BAKERY000006"])).stdout).toMatch(/LEI\s+EXAMPLE0BAKERY000006/);
+    expect((await run(["lei", "Example", "Bakery"])).stdout).toContain("Example Bakery Holding AS");
+  });
+
+  it("batch: table, CSV and exit code 1 when something is not found", async () => {
+    const table = await run(["batch", "ids.txt"]);
+    expect(table.code).toBe(1);
+    expect(table.stdout).toMatch(/CZ\s+12345679\s+active\s+Ukázková pekárna/);
+    expect(table.stdout).toMatch(/99999999\s+not found/);
+    const csv = await run(["batch", "ids.txt", "--csv"]);
+    expect(csv.stdout.split("\n")[0]).toBe("country,id,found,status,name,legal_form,address,vat_id,registered_on,error");
+    expect(csv.stdout).toContain('CZ,12345679,yes,active,Ukázková pekárna s.r.o.,Společnost s ručením omezeným,"Pekařská 12/3a, 12345 Vzorov",CZ12345679,2015-04-01,');
+  });
+
+  it("parseBatch understands spaces, commas, semicolons and glued ids", () => {
+    expect(parseBatch("CZ 1\nno,2\nSK;3\nFI1234567-1\n\n# x\nCountry,Id")).toEqual([
+      { country: "CZ", id: "1" },
+      { country: "NO", id: "2" },
+      { country: "SK", id: "3" },
+      { country: "FI", id: "1234567-1" },
+    ]);
   });
 
   it("strips terminal control characters from register data", () => {

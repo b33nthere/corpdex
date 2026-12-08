@@ -25,6 +25,7 @@ src/
   http.ts            fetch wrapper: timeout, User-Agent, error mapping
   validators.ts      check-digit algorithms
   vies.ts            EU VAT check
+  lei.ts             worldwide LEI register (GLEIF)
   cli.ts, mcp.ts     command line and MCP server
 test/
   fixtures.ts        invented register responses, one block per country
@@ -39,7 +40,7 @@ Look at `src/adapters/no.ts` (Norway) first: it is short and covers everything.
 2. **Create `src/adapters/<cc>.ts`** and export an `Adapter`:
    - `normalize(input)` turns what people type (spaces, dashes, country prefix) into the canonical ID, or returns `null`.
    - `validate(id)` checks the check digit offline. Put the algorithm in `src/validators.ts` with a link to its specification. If the ID has no check digit, check the format only.
-   - `lookup(id, ctx)` calls the register through `ctx.http` (never `fetch` directly) and returns a `Company`, or `null` when the register says the company does not exist.
+   - `lookup(id, ctx)` calls the register through `ctx.http` (never `fetch` directly) and returns a `Company`, or `null` when the register says the company does not exist. `ctx.http` handles timeouts and retries. It speaks JSON by default; for XML or SOAP registers use `rawBody` and `responseType: "text"` (see `src/adapters/ch.ts`).
    - `search(query, ctx, limit)` if the register has a name search.
    - Map the register's status to `active`, `in-liquidation`, `inactive` or `unknown`. If you are not sure, use `unknown`. Never guess.
    - Leave fields out when the register does not publish them.

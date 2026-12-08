@@ -69,8 +69,14 @@ export interface AdapterContext {
 export interface HttpRequest {
   method?: "GET" | "POST";
   headers?: Record<string, string>;
-  /** JSON body for POST. */
+  /** JSON body (sent as POST unless `method` says otherwise). */
   body?: unknown;
+  /** A body sent as-is, e.g. a SOAP envelope. Set the content-type in `headers`. */
+  rawBody?: string;
+  /** `"text"` returns the body as a string instead of parsing JSON. Default `"json"`. */
+  responseType?: "json" | "text";
+  /** Error statuses whose body should still be returned (e.g. SOAP faults on HTTP 500). */
+  okStatus?: number[];
   /** Status codes that mean "not found" and should return `null` instead of throwing. Default `[404]`. */
   notFound?: number[];
 }

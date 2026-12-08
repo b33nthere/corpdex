@@ -15,7 +15,7 @@ describe("MCP server", () => {
 
   it("lists tools with input schemas", async () => {
     const r = (await handle({ jsonrpc: "2.0", id: 1, method: "tools/list" })) as { result: { tools: typeof TOOLS } };
-    expect(r.result.tools.map((t) => t.name)).toEqual(["lookup_company", "search_companies", "check_vat", "list_countries"]);
+    expect(r.result.tools.map((t) => t.name)).toEqual(["lookup_company", "search_companies", "check_vat", "lookup_companies", "lookup_lei", "list_countries"]);
     for (const t of r.result.tools) expect(t.inputSchema.type).toBe("object");
   });
 
@@ -27,12 +27,30 @@ describe("MCP server", () => {
   it("errors are tool results with isError, not protocol errors", async () => {
     const r = (await call("lookup_company", { country: "XX", id: "1" })) as { result: { isError: boolean; content: { text: string }[] } };
     expect(r.result.isError).toBe(true);
-    expect(r.result.content[0]!.text).toMatch(/^unsupported-country: .*Supported: CZ, EE/);
+    expect(r.result.content[0]!.text).toMatch(/^unsupported-country: .*Supported: CH, CZ, EE/);
   });
 
   it("notifications get no response, unknown methods get -32601", async () => {
     expect(await handle({ jsonrpc: "2.0", method: "notifications/initialized" })).toBeNull();
     expect(await handle({ jsonrpc: "2.0", id: 9, method: "nope" })).toMatchObject({ error: { code: -32601 } });
+  });
+
+  it("marks every tool read-only and returns structured content", async () => {
+    for (const t of TOOLS) expect(t.annotations.readOnlyHint).toBe(true);
+    const r = (await call("lookup_company", { country: "NO", id: "123456785" })) as { result: { structuredContent: { name: string } } };
+    expect(r.result.structuredContent.name).toBe("EKSEMPEL BAKERI AS");
+  });
+
+  it("lookup_companies reports each item", async () => {
+    const r = (await call("lookup_companies", { companies: [{ country: "NO", id: "123456785" }, { country: "XX", id: "1" }] })) as {
+      result: { structuredContent: { results: { company?: { name: string }; error?: { code: string } }[] } };
+    };
+    expect(r.result.structuredContent.results.map((x) => x.company?.name ?? x.error?.code)).toEqual(["EKSEMPEL BAKERI AS", "unsupported-country"]);
+  });
+
+  it("lookup_lei needs lei or name", async () => {
+    const r = (await call("lookup_lei", {})) as { result: { isError: boolean } };
+    expect(r.result.isError).toBe(true);
   });
 
   it("serve() speaks newline-delimited JSON over a stream", async () => {

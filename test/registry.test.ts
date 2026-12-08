@@ -33,11 +33,11 @@ describe("errors", () => {
     [500, "unavailable"],
     [503, "unavailable"],
   ])("HTTP %i → %s", async (status, code) => {
-    await expect(lookup("CZ", "12345679", { fetch: fakeFetch({ [ARES]: { status, body: {} } }) })).rejects.toMatchObject({ code, country: "CZ" });
+    await expect(lookup("CZ", "12345679", { fetch: fakeFetch({ [ARES]: { status, body: {} } }), retryDelayMs: 0 })).rejects.toMatchObject({ code, country: "CZ" });
   });
 
   it("network failure → unavailable", async () => {
-    await expect(lookup("CZ", "12345679", { fetch: fakeFetch({ [ARES]: new TypeError("fetch failed") }) })).rejects.toMatchObject({ code: "unavailable" });
+    await expect(lookup("CZ", "12345679", { fetch: fakeFetch({ [ARES]: new TypeError("fetch failed") }), retryDelayMs: 0 })).rejects.toMatchObject({ code: "unavailable" });
   });
 
   it("non-JSON answer → unavailable", async () => {

@@ -1,7 +1,7 @@
 {
   "name": "company-registry",
   "version": "0.1.0",
-  "description": "Look up companies in official government business registers (CZ, SK, PL, FR, FI, NO, EE, GB) and validate EU VAT numbers. One API, one data shape. Library, CLI and MCP server, zero dependencies.",
+  "description": "Look up companies in official government business registers (CH, CZ, EE, FI, FR, GB, LT, LV, NO, PL, RO, SK), the global LEI register, and check EU VAT numbers. One API, one data shape. Library, CLI and MCP server, zero dependencies.",
   "keywords": [
     "company",
     "business-registry",
@@ -16,7 +16,14 @@
     "krs",
     "companies-house",
     "mcp",
-    "cli"
+    "cli",
+    "lei",
+    "gleif",
+    "uid",
+    "mcp-server",
+    "claude",
+    "kyc",
+    "supplier-check"
   ],
   "author": "b33nthere",
   "license": "MIT",

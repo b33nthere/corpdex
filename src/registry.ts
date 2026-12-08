@@ -80,3 +80,43 @@ export async function search(country: string, query: string, options: RegistryOp
   const limit = Math.max(1, Math.min(options.limit ?? 10, 50));
   return (await a.search(q, context(a, options), limit)).slice(0, limit);
 }
+
+export interface BatchItem {
+  country: string;
+  id: string;
+}
+
+export interface BatchResult extends BatchItem {
+  /** The company, `null` if the register has no such id, `undefined` if the lookup failed. */
+  company?: Company | null;
+  /** Set when the lookup failed. */
+  error?: { code: string; message: string };
+}
+
+/**
+ * Look up many companies at once, a few at a time, in input order.
+ * Never throws for a single item: failures are reported in `error`.
+ *
+ * ```ts
+ * const rows = await lookupMany([{ country: "CZ", id: "00006947" }, { country: "NO", id: "974760673" }]);
+ * ```
+ */
+export async function lookupMany(items: BatchItem[], options: RegistryOptions & { concurrency?: number } = {}): Promise<BatchResult[]> {
+  const results: BatchResult[] = new Array(items.length);
+  const workers = Math.max(1, Math.min(options.concurrency ?? 4, 16));
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;
+      const { country, id } = items[i]!;
+      try {
+        results[i] = { country, id, company: await lookup(country, id, options) };
+      } catch (e) {
+        const code = e instanceof RegistryError ? e.code : "unavailable";
+        results[i] = { country, id, error: { code, message: (e as Error).message } };
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(workers, items.length) }, worker));
+  return results;
+}

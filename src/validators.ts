@@ -63,3 +63,53 @@ export function isValidEeRegistryCode(id: string): boolean {
   }
   return r === d[7];
 }
+
+/** Latvian registration number: 11 digits, weights 9,1,4,8,3,10,2,5,7,6, check = (3 - sum) mod 11. */
+export function isValidLvRegcode(id: string): boolean {
+  if (!/^\d{11}$/.test(id)) return false;
+  const d = digits(id);
+  const sum = d.slice(0, 10).reduce((s, x, i) => s + x * [9, 1, 4, 8, 3, 10, 2, 5, 7, 6][i]!, 0);
+  const check = (((3 - (sum % 11)) % 11) + 11) % 11;
+  return check === d[10];
+}
+
+/** Lithuanian legal entity code: 9 digits, two-pass mod 11 (weights 1–8, then 3–9,1). */
+export function isValidLtCode(id: string): boolean {
+  if (!/^\d{9}$/.test(id)) return false;
+  const d = digits(id);
+  let r = mod11(d.slice(0, 8), [1, 2, 3, 4, 5, 6, 7, 8]);
+  if (r === 10) {
+    r = mod11(d.slice(0, 8), [3, 4, 5, 6, 7, 8, 9, 1]);
+    if (r === 10) r = 0;
+  }
+  return r === d[8];
+}
+
+/** Swiss UID (CHE-123.456.789) as 9 digits: weights 5,4,3,2,7,6,5,4, check = 11 - r; 10 is never issued. */
+export function isValidChUid(id: string): boolean {
+  if (!/^\d{9}$/.test(id)) return false;
+  const d = digits(id);
+  const r = 11 - mod11(d.slice(0, 8), [5, 4, 3, 2, 7, 6, 5, 4]);
+  const check = r === 11 ? 0 : r;
+  return check !== 10 && check === d[8];
+}
+
+/** Romanian CUI/CIF: 2–10 digits; body padded to 9, weights 7,5,3,2,1,7,5,3,2, check = sum*10 mod 11 (10 → 0). */
+export function isValidRoCui(id: string): boolean {
+  if (!/^\d{2,10}$/.test(id)) return false;
+  const d = digits(id.slice(0, -1).padStart(9, "0"));
+  const sum = d.reduce((s, x, i) => s + x * [7, 5, 3, 2, 1, 7, 5, 3, 2][i]!, 0);
+  const check = ((sum * 10) % 11) % 10;
+  return check === Number(id.at(-1));
+}
+
+/** Legal Entity Identifier (ISO 17442): 20 characters, ISO 7064 MOD 97-10, remainder 1. */
+export function isValidLei(id: string): boolean {
+  if (!/^[0-9A-Z]{18}\d{2}$/.test(id)) return false;
+  let r = 0;
+  for (const ch of id) {
+    const v = ch >= "A" ? ch.charCodeAt(0) - 55 : Number(ch);
+    r = (r * (v > 9 ? 100 : 10) + v) % 97;
+  }
+  return r === 1;
+}

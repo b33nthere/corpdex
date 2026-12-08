@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { RegistryError } from "./errors.js";
-import { countries, lookup, search, validateId } from "./registry.js";
+import { lookupLei, searchLei } from "./lei.js";
+import { countries, lookup, lookupMany, search, validateId } from "./registry.js";
 import type { RegistryOptions } from "./registry.js";
 import type { Company, SearchResult, VatCheck } from "./types.js";
 import { VERSION } from "./version.js";
@@ -12,12 +13,16 @@ Look up companies in official government registers.
 Usage
   company-registry <country> <id>             Look up one company
   company-registry search <country> <name>    Search by name
+  company-registry <country><id>              The same, written as one word (e.g. CZ12345679)
   company-registry vat <vat-id>               Check an EU VAT number (VIES)
+  company-registry lei <LEI or name>          Look up or search the global LEI register (GLEIF)
+  company-registry batch [file]               Look up many: one "<country> <id>" per line (file or stdin)
   company-registry validate <country> <id>    Check the id's format and check digit (offline)
   company-registry countries                  List supported countries
 
 Options
   -j, --json            Print JSON
+      --csv             batch: print CSV
       --limit <n>       Max search results (default 10)
       --timeout <ms>    Request timeout (default 10000)
   -v, --version
@@ -30,6 +35,8 @@ Examples
   company-registry CZ 12345679
   company-registry search NO "bakeri"
   company-registry vat CZ12345679
+  company-registry lei "Example Bakery"
+  company-registry batch ids.txt --csv > companies.csv
 `;
 
 export interface CliIO {
@@ -42,6 +49,38 @@ type Deps = {
   lookup: typeof lookup;
   search: typeof search;
   checkVat: typeof checkVat;
+  lookupLei: typeof lookupLei;
+  searchLei: typeof searchLei;
+  lookupMany: typeof lookupMany;
+  /** Reads the batch input: a file, or stdin when `path` is undefined. */
+  readInput: (path?: string) => Promise<string>;
+};
+
+async function readInput(path?: string): Promise<string> {
+  if (path) return (await import("node:fs/promises")).readFile(path, "utf8");
+  let data = "";
+  for await (const chunk of process.stdin) data += chunk;
+  return data;
+}
+
+const DEPS: Deps = { lookup, search, checkVat, lookupLei, searchLei, lookupMany, readInput };
+
+/** "CZ 12345679", "CZ,12345679", "CZ12345679" → { country, id }. Blank lines, # comments and a header row are skipped. */
+export function parseBatch(text: string): { country: string; id: string }[] {
+  const out: { country: string; id: string }[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#") || /^country\b/i.test(line)) continue;
+    const m = /^([A-Za-z]{2})[\s,;]*(.+)$/.exec(line);
+    if (!m) continue;
+    out.push({ country: m[1]!.toUpperCase(), id: m[2]!.replace(/^["']|["']$/g, "").trim() });
+  }
+  return out;
+}
+
+const csvCell = (v: unknown) => {
+  const s = safe(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 /** Remove terminal control characters from register data before printing it. */
@@ -90,7 +129,7 @@ export function formatVat(v: VatCheck): string {
 }
 
 /** Runs the CLI and returns the exit code: 0 found/valid, 1 not found/invalid, 2 error. Exported for tests. */
-export async function main(argv: string[], io: CliIO, deps: Deps = { lookup, search, checkVat }): Promise<number> {
+export async function main(argv: string[], io: CliIO, deps: Deps = DEPS): Promise<number> {
   let parsed;
   try {
     parsed = parseArgs({
@@ -98,6 +137,7 @@ export async function main(argv: string[], io: CliIO, deps: Deps = { lookup, sea
       allowPositionals: true,
       options: {
         json: { type: "boolean", short: "j" },
+        csv: { type: "boolean" },
         limit: { type: "string" },
         timeout: { type: "string" },
         version: { type: "boolean", short: "v" },
@@ -141,6 +181,42 @@ export async function main(argv: string[], io: CliIO, deps: Deps = { lookup, sea
         out(v, formatVat(v));
         return v.valid ? 0 : 1;
       }
+      case "lei": {
+        if (rest.length < 1) return io.stderr("Usage: company-registry lei <LEI or company name>\n"), 2;
+        const q = rest.join(" ");
+        if (/^[0-9A-Z]{18}\d{2}$/i.test(q.replace(/\s/g, ""))) {
+          const c = await deps.lookupLei(q, opts);
+          if (!c) return out(null, "No such LEI.\n"), 1;
+          out(c, formatCompany(c));
+          return 0;
+        }
+        const r = await deps.searchLei(q, { ...opts, limit });
+        out(r, formatSearch(r));
+        return r.length ? 0 : 1;
+      }
+      case "batch": {
+        const items = parseBatch(await deps.readInput(rest[0]));
+        if (!items.length) return io.stderr('No input. Give a file, or stdin, with one "<country> <id>" per line.\n'), 2;
+        const rows = await deps.lookupMany(items, opts);
+        if (o.json) {
+          io.stdout(JSON.stringify(rows, null, 2) + "\n");
+        } else if (o.csv) {
+          const head = ["country", "id", "found", "status", "name", "legal_form", "address", "vat_id", "registered_on", "error"];
+          const lines = rows.map((r) =>
+            [r.country, r.company?.id ?? r.id, r.error ? "" : r.company ? "yes" : "no", r.company?.status, r.company?.name, r.company?.legalForm, r.company?.address?.formatted, r.company?.vatId, r.company?.registeredOn, r.error?.code]
+              .map(csvCell)
+              .join(","),
+          );
+          io.stdout([head.join(","), ...lines].join("\n") + "\n");
+        } else {
+          io.stdout(
+            rows
+              .map((r) => `${safe(r.country)}  ${safe(r.id).padEnd(16)} ${r.error ? `error: ${r.error.code}` : r.company ? `${STATUS[r.company.status].padEnd(21)} ${safe(r.company.name)}` : "not found"}`)
+              .join("\n") + "\n",
+          );
+        }
+        return rows.some((r) => r.error) ? 2 : rows.some((r) => !r.company) ? 1 : 0;
+      }
       case "search": {
         if (rest.length < 2) return io.stderr("Usage: company-registry search <country> <name>\n"), 2;
         const r = await deps.search(rest[0]!, rest.slice(1).join(" "), { ...opts, limit });
@@ -148,11 +224,15 @@ export async function main(argv: string[], io: CliIO, deps: Deps = { lookup, sea
         return r.length ? 0 : 1;
       }
       default: {
-        if (!cmd || !/^[a-z]{2}$/i.test(cmd) || rest.length < 1) {
+        // "CZ12345679" (one word, e.g. a VAT number) → country CZ, id 12345679
+        const joined = !rest.length && cmd ? /^([a-z]{2})[\s-]?(\d.*)$/i.exec(cmd) : null;
+        const country = joined ? joined[1]! : cmd;
+        const id = joined ? joined[2]! : rest.join(" ");
+        if (!country || !/^[a-z]{2}$/i.test(country) || !id) {
           io.stderr(`Unknown command "${safe(cmd)}".\n\n${HELP}`);
           return 2;
         }
-        const c = await deps.lookup(cmd, rest.join(" "), opts);
+        const c = await deps.lookup(country, id, opts);
         if (!c) {
           out(null, "Not found in the register.\n");
           return 1;

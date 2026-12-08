@@ -4,7 +4,8 @@
  *
  * Invented ids that pass the check-digit tests:
  *   CZ/SK 12345679 · PL 0000123456 · FR 123456782 · FI 1234567-1
- *   NO 123456785 · EE 12345678 · GB 01234567
+ *   NO 123456785 · EE 12345678 · GB 01234567 · CH 123456788
+ *   LT 123456786 · LV 49999999994 · RO 12345674 · LEI EXAMPLE0BAKERY000006
  */
 
 export const ares = {
@@ -175,4 +176,87 @@ export const vies = {
   name: "Ukázková pekárna s.r.o.",
   address: "Pekařská 12/3a\n12345  VZOROV",
   vatNumber: "12345679",
+};
+
+export const anaf = {
+  found: [
+    {
+      date_generale: {
+        cui: 12345674,
+        denumire: "EXEMPLU BRUTARIE SRL",
+        adresa: "MUN. EXEMPLU, STR. EXEMPLULUI, NR.1",
+        stare_inregistrare: "INREGISTRAT din data 01.03.2012",
+        forma_juridica: "SOCIETATE COMERCIALĂ CU RĂSPUNDERE LIMITATĂ",
+        data_inregistrare: "2012-03-01",
+        nrRegCom: "J01/123/2012",
+      },
+      inregistrare_scop_Tva: { scpTVA: true },
+      stare_inactiv: { statusInactivi: false, dataRadiere: "" },
+      adresa_sediu_social: {
+        sdenumire_Localitate: "Mun. Exemplu",
+        sdenumire_Strada: "Str. Exemplului",
+        snumar_Strada: "1",
+        sdenumire_Judet: "EXEMPLU",
+        sdetalii_Adresa: "",
+        scod_Postal: "123456",
+      },
+    },
+  ],
+  notFound: [],
+};
+
+export const urLatvia = {
+  success: true,
+  result: {
+    records: [
+      {
+        regcode: 49999999994,
+        name: 'SIA "Paraugs Maiznīca"',
+        type_text: "Sabiedrība ar ierobežotu atbildību",
+        registered: "2014-09-01T00:00:00",
+        terminated: null,
+        closed: " ",
+        address: "Paraugciems, Parauga iela 1",
+        index: 1001,
+      },
+    ],
+  },
+};
+
+export const jarLithuania = {
+  _data: [
+    {
+      ja_kodas: 123456786,
+      ja_pavadinimas: "UAB Pavyzdinė kepykla",
+      pilnas_adresas: null,
+      reg_data: "2011-05-10",
+      isreg_data: null,
+      forma: { pavadinimas: "Uždaroji akcinė bendrovė" },
+      statusas: { pavadinimas: "Teisinis statusas neįregistruotas" },
+    },
+  ],
+};
+
+/** Swiss UID register SOAP answer (eCH-0108), trimmed. */
+export const uidSwitzerland = `<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><GetByUIDResponse xmlns="http://www.uid.admin.ch/xmlns/uid-wse"><GetByUIDResult><organisationType><organisation xmlns="http://www.ech.ch/xmlns/eCH-0108/5"><organisationIdentification xmlns="http://www.ech.ch/xmlns/eCH-0098/5"><uid xmlns="http://www.ech.ch/xmlns/eCH-0097/5"><uidOrganisationIdCategorie>CHE</uidOrganisationIdCategorie><uidOrganisationId>123456788</uidOrganisationId></uid><OtherOrganisationId xmlns="http://www.ech.ch/xmlns/eCH-0097/5"><organisationIdCategory>CH.HR</organisationIdCategory><organisationId>CH00000000000</organisationId></OtherOrganisationId><organisationName xmlns="http://www.ech.ch/xmlns/eCH-0097/5">Beispiel Bäckerei &amp; Co. AG</organisationName><legalForm xmlns="http://www.ech.ch/xmlns/eCH-0097/5">0106</legalForm></organisationIdentification><address xmlns="http://www.ech.ch/xmlns/eCH-0098/5"><addressCategory>LEGAL</addressCategory><street>Beispielweg</street><houseNumber>1</houseNumber><town>Musterhausen</town><swissZipCode>9999</swissZipCode><countryIdISO2>CH</countryIdISO2></address></organisation><uidregInformation xmlns="http://www.ech.ch/xmlns/eCH-0108/5"><uidregStatusEnterpriseDetail>3</uidregStatusEnterpriseDetail></uidregInformation></organisationType></GetByUIDResult></GetByUIDResponse></s:Body></s:Envelope>`;
+
+export const uidNotFound = `<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><GetByUIDResponse xmlns="http://www.uid.admin.ch/xmlns/uid-wse"><GetByUIDResult/></GetByUIDResponse></s:Body></s:Envelope>`;
+
+export const gleif = {
+  data: {
+    type: "lei-records",
+    id: "EXAMPLE0BAKERY000006",
+    attributes: {
+      lei: "EXAMPLE0BAKERY000006",
+      entity: {
+        legalName: { name: "Example Bakery Holding AS" },
+        legalAddress: { addressLines: ["Eksempelgata 1"], city: "Eksempelby", postalCode: "0001", country: "NO" },
+        registeredAs: "123456785",
+        jurisdiction: "NO",
+        legalForm: { id: "YI42", other: null },
+        status: "ACTIVE",
+      },
+      registration: { status: "ISSUED" },
+    },
+  },
 };
