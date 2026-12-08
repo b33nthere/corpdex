@@ -4,6 +4,7 @@ import { countries, lookup, lookupMany, search } from "./registry.js";
 import type { RegistryOptions } from "./registry.js";
 import { VERSION } from "./version.js";
 import { checkVat } from "./vies.js";
+import { verify } from "./verify.js";
 
 /**
  * A minimal Model Context Protocol server (stdio, JSON-RPC 2.0, one message per line),
@@ -22,11 +23,28 @@ const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: 
 
 export const TOOLS = [
   {
+    name: "verify_company",
+    title: "Verify a company (KYB check)",
+    annotations: READ_ONLY,
+    description:
+      "Check a business partner in one call: does the company exist in the official register, is it active, does the name you were given match, is its EU VAT number valid (VIES), and does it have an LEI. Returns a verdict (pass, warn or fail) with one line per check. Use this before paying an invoice or signing with a supplier.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        country: { type: "string", description: "ISO 3166-1 alpha-2 country code of the register." },
+        id: { type: "string", description: "National company identifier (IČO, SIREN, Y-tunnus, UID…)." },
+        name: { type: "string", description: "Optional. The company name as given on the invoice, contract or website." },
+        vat_id: { type: "string", description: "Optional. The VAT number as given. Default: the one in the register." },
+      },
+      required: ["country", "id"],
+    },
+  },
+  {
     name: "lookup_company",
     title: "Look up a company",
     annotations: READ_ONLY,
     description:
-      "Look up a company in the official government business register of a country by its national identifier (e.g. Czech IČO, French SIREN, Norwegian organisasjonsnummer). Returns name, status, legal form, address, VAT id and registration date.",
+      "Look up a company in the official government business register of a country by its national identifier (e.g. Czech IČO, French SIREN, Norwegian organisasjonsnummer). Returns name, status, legal form, address, VAT id and registration date. If you only have a name, call search_companies first.",
     inputSchema: {
       type: "object",
       properties: {
@@ -107,6 +125,47 @@ export const TOOLS = [
   },
 ] as const;
 
+type PromptArg = { name: string; description: string; required?: boolean };
+
+/** Ready-made prompts that clients show as slash commands or menu items. */
+export const PROMPTS: { name: string; title: string; description: string; arguments: PromptArg[]; text: (a: Record<string, string>) => string }[] = [
+  {
+    name: "verify_supplier",
+    title: "Verify a supplier",
+    description: "Check that a company exists, is active, and that its name and VAT number match.",
+    arguments: [
+      { name: "country", description: "Country code, e.g. CZ", required: true },
+      { name: "id", description: "Company ID from the invoice or contract", required: true },
+      { name: "name", description: "Company name as given (optional)" },
+      { name: "vat_id", description: "VAT number as given (optional)" },
+    ],
+    text: (a) =>
+      `Verify this business partner with the verify_company tool: country ${a.country}, ID ${a.id}${a.name ? `, name "${a.name}"` : ""}${a.vat_id ? `, VAT ${a.vat_id}` : ""}.\n` +
+      "Then give me a short report: the verdict first (OK / needs a look / do not proceed), then each problem in plain words, the official name, address and status from the register, and the source link.",
+  },
+  {
+    name: "find_company",
+    title: "Find a company by name",
+    description: "Search the official register by name and show the best match in detail.",
+    arguments: [
+      { name: "name", description: "Company name or part of it", required: true },
+      { name: "country", description: "Country code, e.g. FI", required: true },
+    ],
+    text: (a) =>
+      `Search the official register of ${a.country} for "${a.name}" with search_companies. If one result clearly matches, look it up with lookup_company and summarise it (name, ID, status, address, legal form, source link). If several could match, list them and ask me which one I mean.`,
+  },
+  {
+    name: "check_invoice",
+    title: "Check the supplier on an invoice",
+    description: "Pull the supplier's details out of invoice text and verify them in the official register.",
+    arguments: [{ name: "invoice", description: "The invoice text (or the supplier part of it)", required: true }],
+    text: (a) =>
+      "Find the supplier on this invoice: its country, company ID, name and VAT number. Then call verify_company with them. " +
+      "Tell me if anything is wrong (company dissolved, name or VAT number not matching, VAT not valid) and what to do about it. If the ID is missing, search by name and say that you did.\n\n" +
+      `Invoice:\n${a.invoice}`,
+  },
+];
+
 type Json = Record<string, unknown>;
 type Request = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Json };
 
@@ -120,6 +179,18 @@ const text = (data: unknown, isError = false) => ({
 async function callTool(name: string, args: Json, opts: RegistryOptions) {
   try {
     switch (name) {
+      case "verify_company":
+        return text(
+          await verify(
+            {
+              country: String(args.country ?? ""),
+              id: String(args.id ?? ""),
+              name: args.name ? String(args.name) : undefined,
+              vatId: args.vat_id ? String(args.vat_id) : undefined,
+            },
+            opts,
+          ),
+        );
       case "lookup_company": {
         const c = await lookup(String(args.country ?? ""), String(args.id ?? ""), opts);
         return text(c ?? "No company with this id in the register.");
@@ -161,14 +232,24 @@ export async function handle(msg: Request, opts: RegistryOptions = {}): Promise<
     case "initialize":
       return reply({
         protocolVersion: SUPPORTED_PROTOCOL_VERSIONS.includes(String(msg.params?.protocolVersion)) ? String(msg.params?.protocolVersion) : PROTOCOL_VERSION,
-        capabilities: { tools: {} },
+        capabilities: { tools: {}, prompts: {} },
         serverInfo: { name: "corpdex", version: VERSION },
-        instructions: `Look up companies in official government registers (${countryList()}), in the worldwide LEI register, and check EU VAT numbers. Data comes live from the registers; cite the source URL when you use it.`,
+        instructions: `Look up companies in official government registers (${countryList()}), in the worldwide LEI register, and check EU VAT numbers. Data comes live from the registers; cite the source URL when you use it. To vet a supplier or customer use verify_company; with only a name, use search_companies first, then verify_company. Never guess an ID: if a search gives several matches, ask the user which one.`,
       });
     case "ping":
       return reply({});
     case "tools/list":
       return reply({ tools: TOOLS });
+    case "prompts/list":
+      return reply({ prompts: PROMPTS.map(({ name, title, description, arguments: a }) => ({ name, title, description, arguments: a })) });
+    case "prompts/get": {
+      const prompt = PROMPTS.find((x) => x.name === msg.params?.name);
+      if (!prompt) return fail(-32602, `Unknown prompt: ${String(msg.params?.name)}`);
+      const args = (msg.params?.arguments ?? {}) as Record<string, string>;
+      const missing = prompt.arguments.filter((a) => a.required && !args[a.name]?.trim()).map((a) => a.name);
+      if (missing.length) return fail(-32602, `Missing arguments: ${missing.join(", ")}`);
+      return reply({ description: prompt.description, messages: [{ role: "user", content: { type: "text", text: prompt.text(args) } }] });
+    }
     case "tools/call": {
       const name = String(msg.params?.name ?? "");
       const args = (msg.params?.arguments ?? {}) as Json;

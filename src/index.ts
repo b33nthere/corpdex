@@ -1,6 +1,8 @@
 export { lookup, lookupMany, search, validateId, normalizeId, countries } from "./registry.js";
 export type { RegistryOptions, BatchItem, BatchResult } from "./registry.js";
-export { lookupLei, searchLei, normalizeLei } from "./lei.js";
+export { lookupLei, searchLei, normalizeLei, findLei } from "./lei.js";
+export { verify, compareNames } from "./verify.js";
+export type { VerifyInput, VerifyOptions, VerifyResult, VerifyCheck, CheckResult } from "./verify.js";
 export type { LeiOptions } from "./lei.js";
 export { checkVat, parseVatId, VIES_COUNTRIES } from "./vies.js";
 export type { VatOptions } from "./vies.js";

@@ -6,6 +6,7 @@ import type { RegistryOptions } from "./registry.js";
 import type { Company, SearchResult, VatCheck } from "./types.js";
 import { VERSION } from "./version.js";
 import { checkVat } from "./vies.js";
+import { verify, type VerifyResult } from "./verify.js";
 
 const HELP = `corpdex ${VERSION}
 Look up companies in official government registers.
@@ -13,6 +14,7 @@ Look up companies in official government registers.
 Usage
   corpdex <country> <id>             Look up one company
   corpdex search <country> <name>    Search by name
+  corpdex verify <country> <id>      Verify a company: register, status, name, VAT, LEI
   corpdex <country><id>              The same, written as one word (e.g. CZ12345679)
   corpdex vat <vat-id>               Check an EU VAT number (VIES)
   corpdex lei <LEI or name>          Look up or search the global LEI register (GLEIF)
@@ -24,6 +26,8 @@ Usage
 Options
   -j, --json            Print JSON
       --csv             batch: print CSV
+      --name <name>     verify: the name you were given
+      --vat <vat-id>    verify: the VAT number you were given
       --limit <n>       Max search results (default 10)
       --timeout <ms>    Request timeout (default 10000)
   -v, --version
@@ -35,6 +39,7 @@ API keys (only some registers need one)
 Examples
   corpdex CZ 12345679
   corpdex search NO "bakeri"
+  corpdex verify CZ 12345679 --name "Example s.r.o."
   corpdex vat CZ12345679
   corpdex lei "Example Bakery"
   corpdex batch ids.txt --csv > companies.csv
@@ -53,6 +58,7 @@ type Deps = {
   lookupLei: typeof lookupLei;
   searchLei: typeof searchLei;
   lookupMany: typeof lookupMany;
+  verify: typeof verify;
   /** Reads the batch input: a file, or stdin when `path` is undefined. */
   readInput: (path?: string) => Promise<string>;
 };
@@ -64,7 +70,7 @@ async function readInput(path?: string): Promise<string> {
   return data;
 }
 
-const DEPS: Deps = { lookup, search, checkVat, lookupLei, searchLei, lookupMany, readInput };
+const DEPS: Deps = { lookup, search, checkVat, lookupLei, searchLei, lookupMany, verify, readInput };
 
 /** "CZ 12345679", "CZ,12345679", "CZ12345679" → { country, id }. Blank lines, # comments and a header row are skipped. */
 export function parseBatch(text: string): { country: string; id: string }[] {
@@ -129,6 +135,16 @@ export function formatVat(v: VatCheck): string {
     .join("\n") + "\n";
 }
 
+const MARK = { pass: "✓", warn: "!", fail: "✗", skipped: "–" } as const;
+const VERDICT = { pass: "PASS", warn: "CHECK", fail: "FAIL" } as const;
+
+export function formatVerify(r: VerifyResult): string {
+  const head = r.company ? `${VERDICT[r.verdict]}  ${safe(r.company.name)} (${safe(r.company.country)} ${safe(r.company.id)})` : VERDICT[r.verdict];
+  const width = Math.max(...r.checks.map((c) => c.check.length));
+  const lines = r.checks.map((c) => `  ${MARK[c.result]} ${c.check.padEnd(width)}  ${safe(c.detail)}`);
+  return [head, ...lines, r.company ? `  Source: ${safe(r.company.source.url)}` : ""].filter(Boolean).join("\n") + "\n";
+}
+
 /** Runs the CLI and returns the exit code: 0 found/valid, 1 not found/invalid, 2 error. Exported for tests. */
 export async function main(argv: string[], io: CliIO, deps: Deps = DEPS): Promise<number> {
   let parsed;
@@ -139,6 +155,8 @@ export async function main(argv: string[], io: CliIO, deps: Deps = DEPS): Promis
       options: {
         json: { type: "boolean", short: "j" },
         csv: { type: "boolean" },
+        name: { type: "string" },
+        vat: { type: "string" },
         limit: { type: "string" },
         timeout: { type: "string" },
         version: { type: "boolean", short: "v" },
@@ -217,6 +235,13 @@ export async function main(argv: string[], io: CliIO, deps: Deps = DEPS): Promis
           );
         }
         return rows.some((r) => r.error) ? 2 : rows.some((r) => !r.company) ? 1 : 0;
+      }
+      case "verify": {
+        if (rest.length < 2) return io.stderr("Usage: corpdex verify <country> <id> [--name <name>] [--vat <vat-id>]\n"), 2;
+        const r = await deps.verify({ country: rest[0]!, id: rest.slice(1).join(" "), name: o.name, vatId: o.vat }, opts);
+        out(r, formatVerify(r));
+        // 0 pass, 1 fail, 3 needs a look
+        return r.verdict === "pass" ? 0 : r.verdict === "fail" ? 1 : 3;
       }
       case "search": {
         if (rest.length < 2) return io.stderr("Usage: corpdex search <country> <name>\n"), 2;

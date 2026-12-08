@@ -15,7 +15,7 @@ describe("MCP server", () => {
 
   it("lists tools with input schemas", async () => {
     const r = (await handle({ jsonrpc: "2.0", id: 1, method: "tools/list" })) as { result: { tools: typeof TOOLS } };
-    expect(r.result.tools.map((t) => t.name)).toEqual(["lookup_company", "search_companies", "check_vat", "lookup_companies", "lookup_lei", "list_countries"]);
+    expect(r.result.tools.map((t) => t.name)).toEqual(["verify_company", "lookup_company", "search_companies", "check_vat", "lookup_companies", "lookup_lei", "list_countries"]);
     for (const t of r.result.tools) expect(t.inputSchema.type).toBe("object");
   });
 

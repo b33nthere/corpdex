@@ -110,3 +110,20 @@ export async function searchLei(query: string, options: LeiOptions & { limit?: n
     }),
   );
 }
+
+/**
+ * Find the LEI of a company by its national register ID (e.g. "CZ", "45274649").
+ * `null` if it has none: most small companies don't.
+ */
+export async function findLei(country: string, nationalId: string, options: LeiOptions = {}): Promise<Company | null> {
+  const cc = String(country).trim().toUpperCase();
+  const id = String(nationalId).trim();
+  if (!/^[A-Z]{2}$/.test(cc) || !id) throw new RegistryError("invalid-id", "Expected a country code and a national ID.", "LEI");
+  const params = new URLSearchParams({ "filter[entity.registeredAs]": id, "page[size]": "10" });
+  const res = await cached(options.cache, `lei-national:${cc}:${id}`, () => http(options)<{ data: GleifRecord[] }>(`${API}?${params}`, H));
+  const match = (res?.data ?? []).find((r) => {
+    const e = r.attributes.entity;
+    return (e.jurisdiction ?? "").slice(0, 2).toUpperCase() === cc || e.legalAddress?.country?.toUpperCase() === cc;
+  });
+  return match ? toCompany(match, options.now ?? new Date()) : null;
+}
