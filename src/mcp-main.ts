@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+import { createMemoryCache } from "./cache.js";
 import { serve } from "./mcp.js";
 import { serveHttp } from "./mcp-http.js";
 import { VERSION } from "./version.js";
@@ -32,7 +33,9 @@ export async function runMcp(argv: string[]): Promise<void> {
       version: { type: "boolean", short: "v" },
     },
   });
-  const registry = { apiKeys: { GB: process.env.COMPANIES_HOUSE_API_KEY } };
+  // Assistants often ask about the same company several times in one conversation:
+  // remember answers for an hour instead of asking the register again.
+  const registry = { apiKeys: { GB: process.env.COMPANIES_HOUSE_API_KEY }, cache: createMemoryCache({ ttlMs: 60 * 60_000, maxEntries: 5000 }) };
 
   if (o.help) return void process.stdout.write(MCP_HELP);
   if (o.version) return void process.stdout.write(VERSION + "\n");

@@ -20,19 +20,16 @@ Each one is a single adapter file plus tests. Check that the API is official, fr
 
 ## Existing registers
 
-12. **CH – search by name.** The UID web service has a `Search` operation. Work out the right SOAP envelope (eCH-0108 search parameters) and add `search` to `src/adapters/ch.ts`.
-13. **CH – more legal forms.** Only the common eCH-0097 legal-form codes are translated. Add the rest.
-14. **PL – sole traders (CEIDG).** Add CEIDG lookup by NIP, so sole traders work too (needs a free key).
-15. **PL – better status.** Replace the heuristic in `src/adapters/pl.ts` with the documented fields for liquidation and bankruptcy.
-16. **CZ / FR – more legal forms.** `cz.ts` and `fr.ts` map only the most common codes. Add the rest from the official code lists (ČSÚ, INSEE "catégorie juridique").
-17. **FI – search ranking.** `search("FI", "nokia")` lists other companies before Nokia Oyj. Check the YTJ API for a better sort or filter.
-18. **LT – addresses.** The Lithuanian open data has no addresses in the legal-entity model. Check whether another get.data.gov.lt dataset links addresses to `ja_kodas`.
-19. **LV – liquidation status.** The Latvian open data only says "closed". Find a dataset or field that shows liquidation or insolvency in progress.
-20. **EE – official API.** The adapter uses the website's autocomplete endpoint. Find out whether the e-Business Register offers a stable JSON API and switch to it.
+12. **CH – more legal forms.** Only the common eCH-0097 legal-form codes are translated. Add the rest.
+13. **PL – sole traders (CEIDG).** Add CEIDG lookup by NIP, so sole traders work too (needs a free key).
+14. **PL – better status.** Replace the heuristic in `src/adapters/pl.ts` with the documented fields for liquidation and bankruptcy.
+15. **LT – addresses.** The Lithuanian open data has no addresses in the legal-entity model. Check whether another get.data.gov.lt dataset links addresses to `ja_kodas`.
+16. **LV – liquidation status.** The Latvian open data only says "closed". Find a dataset or field that shows liquidation or insolvency in progress.
+17. **EE – official API.** The adapter uses the website's autocomplete endpoint. Find out whether the e-Business Register offers a stable JSON API and switch to it.
 
 ## Tooling and docs
 
-21. **Caching example.** Show in `examples/` how to wrap `fetch` with a small in-memory cache.
-22. **README in another language.** A short `docs/README.<lang>.md` for one of the supported countries.
-23. **MCP registry entry.** Add a `server.json` so the server can be listed in the official MCP registry.
-24. **Python port.** A minimal Python package with the same data shape for two or three countries. Separate repository; open an issue to discuss first.
+18. **Caching example.** Show in `examples/` how to wrap `fetch` with a small in-memory cache.
+19. **README in another language.** A short `docs/README.<lang>.md` for one of the supported countries.
+20. **MCP registry entry.** Add a `server.json` so the server can be listed in the official MCP registry.
+21. **Python port.** A minimal Python package with the same data shape for two or three countries. Separate repository; open an issue to discuss first.

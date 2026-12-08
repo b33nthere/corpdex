@@ -87,9 +87,11 @@ export const fi: Adapter = {
     const c = res?.companies?.find((x) => x.businessId.value === id);
     return c ? toCompany(c, now) : null;
   },
-  async search(query, { http }, limit): Promise<SearchResult[]> {
+  // The API returns one fixed-size page in business-id order; keep all of it so the
+  // registry's ranking can put the best match first. `limit` is applied there.
+  async search(query, { http }): Promise<SearchResult[]> {
     const res = await http<{ companies?: YtjCompany[] }>(`${API}?name=${encodeURIComponent(query)}`);
-    return (res?.companies ?? []).slice(0, limit).map((c) => {
+    return (res?.companies ?? []).map((c) => {
       const a = c.addresses?.find((x) => x.type === 1);
       return tidy({ country: "FI", id: c.businessId.value, name: nameOf(c), status: statusOf(c), city: a?.postOffices?.find((p) => p.languageCode === "1")?.city });
     });

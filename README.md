@@ -57,7 +57,7 @@ console.log(company?.name, company?.status); // "REGISTERENHETEN I BRØNNØYSUND
 
 | Code | Country | Register | ID | Search | Key |
 |---|---|---|---|:---:|:---:|
-| CH | Switzerland | UID register (Federal Statistical Office) | UID `CHE-123.456.789` | – | – |
+| CH | Switzerland | UID register (Federal Statistical Office) | UID `CHE-123.456.789` | ✅ | – |
 | CZ | Czechia | ARES | IČO | ✅ | – |
 | EE | Estonia | e-Business Register | Registrikood | ✅ | – |
 | FI | Finland | YTJ | Y-tunnus | ✅ | – |
@@ -289,7 +289,7 @@ To host it for others, run it with `--host 0.0.0.0` behind HTTPS, use the [Docke
 <summary><b>Functions</b></summary>
 
 ```ts
-import { lookup, lookupMany, search, lookupLei, searchLei, checkVat, validateId, countries } from "company-registry";
+import { lookup, lookupMany, search, lookupLei, searchLei, checkVat, validateId, countries, createMemoryCache } from "company-registry";
 
 await lookup("FR", "120 027 016");              // Company | null
 await search("FI", "nokia", { limit: 5 });      // SearchResult[]
@@ -318,10 +318,15 @@ await lookup("GB", "00102498", {
   retries: 2,              // after HTTP 429/502/503/504 or a network error, default 2
   fetch: myFetch,          // custom fetch: proxy, cache, tests
   userAgent: "my-app/1.0", // default: company-registry/<version> (+repo URL)
+  cache: createMemoryCache(), // optional: reuse answers for an hour instead of asking again
 });
 
 await lookupMany(items, { concurrency: 4 }); // parallel lookups, default 4
 ```
+
+`cache` takes anything with `get(key)` and `set(key, value)`, so a Redis or KV wrapper works too. `createMemoryCache({ ttlMs, maxEntries })` is the built-in one (default 1 hour, 1000 entries). Errors are never cached. The MCP server uses a memory cache by default.
+
+Search results are sorted by how well the name matches: the exact name first, then names that start with your words, then the rest, with active companies before closed ones.
 
 </details>
 

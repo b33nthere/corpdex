@@ -68,7 +68,7 @@ describe("cli", () => {
 
   it("search", async () => {
     const r = await run(["search", "CZ", "ukázková", "pekárna"]);
-    expect(r.stdout).toContain("12345679     Ukázková pekárna s.r.o. · Vzorov");
+    expect(r.stdout).toContain("12345679         Ukázková pekárna s.r.o. · Vzorov");
   });
 
   it("vat", async () => {

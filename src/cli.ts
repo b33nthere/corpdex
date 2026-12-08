@@ -116,7 +116,7 @@ export function formatCompany(c: Company): string {
 
 export function formatSearch(results: SearchResult[]): string {
   if (!results.length) return "No companies found.\n";
-  return results.map((r) => `${safe(r.id).padEnd(12)} ${safe(r.name)}${r.city ? ` · ${safe(r.city)}` : ""}${r.status !== "active" ? ` (${STATUS[r.status]})` : ""}`).join("\n") + "\n";
+  return results.map((r) => `${safe(r.id).padEnd(16)} ${safe(r.name)}${r.city ? ` · ${safe(r.city)}` : ""}${r.status !== "active" ? ` (${STATUS[r.status]})` : ""}`).join("\n") + "\n";
 }
 
 export function formatVat(v: VatCheck): string {

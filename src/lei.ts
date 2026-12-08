@@ -1,3 +1,4 @@
+import { cached, type Cache } from "./cache.js";
 import { RegistryError } from "./errors.js";
 import { createHttp, type HttpOptions } from "./http.js";
 import type { Company, CompanyStatus, SearchResult } from "./types.js";
@@ -14,6 +15,7 @@ const API = "https://api.gleif.org/api/v1/lei-records";
 
 export interface LeiOptions extends Omit<HttpOptions, "country"> {
   now?: Date;
+  cache?: Cache;
 }
 
 interface GleifAddress {
@@ -85,8 +87,10 @@ export function normalizeLei(input: string): string | null {
 export async function lookupLei(input: string, options: LeiOptions = {}): Promise<Company | null> {
   const lei = normalizeLei(input);
   if (!lei || !isValidLei(lei)) throw new RegistryError("invalid-id", "Expected a 20-character LEI, e.g. 5493001KJTIIGC8Y1R12.", "LEI");
-  const res = await http(options)<{ data: GleifRecord }>(`${API}/${lei}`, H);
-  return res ? toCompany(res.data, options.now ?? new Date()) : null;
+  return cached(options.cache, `lei:${lei}`, async () => {
+    const res = await http(options)<{ data: GleifRecord }>(`${API}/${lei}`, H);
+    return res ? toCompany(res.data, options.now ?? new Date()) : null;
+  });
 }
 
 /** Search the GLEIF register by name, worldwide. */
@@ -95,7 +99,7 @@ export async function searchLei(query: string, options: LeiOptions & { limit?: n
   if (q.length < 2) return [];
   const limit = Math.max(1, Math.min(options.limit ?? 10, 50));
   const params = new URLSearchParams({ "filter[fulltext]": q, "page[size]": String(limit) });
-  const res = await http(options)<{ data: GleifRecord[] }>(`${API}?${params}`, H);
+  const res = await cached(options.cache, `lei-search:${limit}:${q.toLowerCase()}`, () => http(options)<{ data: GleifRecord[] }>(`${API}?${params}`, H));
   return (res?.data ?? []).map((r) =>
     tidy({
       country: (r.attributes.entity.jurisdiction ?? r.attributes.entity.legalAddress?.country ?? "").slice(0, 2).toUpperCase(),

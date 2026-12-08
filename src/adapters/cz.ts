@@ -1,24 +1,11 @@
 import type { Adapter, Company, SearchResult } from "../types.js";
 import { isoDate, join, padDigits, tidy } from "../util.js";
 import { isValidIco } from "../validators.js";
+import { CZ_LEGAL_FORMS } from "../legal-forms.js";
 
 /** Czech Republic: ARES, run by the Ministry of Finance. Free, no key. */
 
 const API = "https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty";
-
-/** Most common legal form codes (ČSÚ code list). Unknown codes are left out. */
-const LEGAL_FORMS: Record<string, string> = {
-  "101": "Fyzická osoba podnikající",
-  "111": "Veřejná obchodní společnost",
-  "112": "Společnost s ručením omezeným",
-  "113": "Komanditní společnost",
-  "121": "Akciová společnost",
-  "141": "Obecně prospěšná společnost",
-  "205": "Družstvo",
-  "325": "Organizační složka státu",
-  "706": "Spolek",
-  "801": "Obec",
-};
 
 interface AresAddress {
   kodStatu?: string;
@@ -51,7 +38,7 @@ function toCompany(s: AresSubject, now: Date): Company {
     idType: "IČO",
     name: s.obchodniJmeno,
     status: s.datumZaniku ? "inactive" : "active",
-    legalForm: s.pravniForma ? LEGAL_FORMS[s.pravniForma] : undefined,
+    legalForm: s.pravniForma ? CZ_LEGAL_FORMS[s.pravniForma] : undefined,
     address: a
       ? tidy({
           formatted: a.textovaAdresa ?? join([a.nazevUlice ?? a.nazevCastiObce, number, a.psc, a.nazevObce], ", "),

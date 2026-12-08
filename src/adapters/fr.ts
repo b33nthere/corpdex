@@ -1,20 +1,11 @@
 import type { Adapter, Company, SearchResult } from "../types.js";
 import { isoDate, join, onlyDigits, tidy } from "../util.js";
 import { isValidLuhn } from "../validators.js";
+import { FR_LEGAL_FORMS } from "../legal-forms.js";
 
 /** France: "API Recherche d'entreprises" by the French government (data from INSEE SIRENE and RNE). Free, no key. */
 
 const API = "https://recherche-entreprises.api.gouv.fr/search";
-
-/** Common legal form codes (INSEE "catégories juridiques"). Unknown codes are left out. */
-const LEGAL_FORMS: Record<string, string> = {
-  "1000": "Entrepreneur individuel",
-  "5499": "Société à responsabilité limitée (SARL)",
-  "5710": "Société par actions simplifiée (SAS)",
-  "5720": "Société par actions simplifiée unipersonnelle (SASU)",
-  "5599": "Société anonyme (SA)",
-  "9220": "Association déclarée",
-};
 
 interface FrResult {
   siren: string;
@@ -45,7 +36,7 @@ function toCompany(r: FrResult, now: Date): Company {
     idType: "SIREN",
     name: r.nom_complet,
     status: statusOf(r),
-    legalForm: r.nature_juridique ? LEGAL_FORMS[r.nature_juridique] : undefined,
+    legalForm: r.nature_juridique ? FR_LEGAL_FORMS[r.nature_juridique] : undefined,
     address: s
       ? tidy({
           formatted: s.adresse ?? join([s.numero_voie, s.type_voie, s.libelle_voie, s.code_postal, s.libelle_commune]),

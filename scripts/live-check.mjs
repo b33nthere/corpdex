@@ -15,7 +15,7 @@ const LOOKUPS = [
   ["RO", "1590082"],    // OMV Petrom SA
   ["SK", "00166197"],   // Statistical Office of the Slovak Republic
 ];
-const SEARCHES = [["CZ", "ministerstvo"], ["EE", "registrite"], ["FI", "nokia"], ["FR", "insee"], ["LT", "Registrų centras"], ["LV", "Latvijas"], ["NO", "brønnøysund"], ["SK", "štatistický"]];
+const SEARCHES = [["CH", "Nestlé"], ["CZ", "ministerstvo"], ["EE", "registrite"], ["FI", "nokia"], ["FR", "insee"], ["LT", "Registrų centras"], ["LV", "Latvijas"], ["NO", "brønnøysund"], ["SK", "štatistický"]];
 
 if (process.env.COMPANIES_HOUSE_API_KEY) LOOKUPS.push(["GB", "00102498"]);
 const options = { apiKeys: { GB: process.env.COMPANIES_HOUSE_API_KEY } };

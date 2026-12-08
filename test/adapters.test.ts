@@ -43,7 +43,7 @@ describe("CZ – ARES", () => {
     ]);
     const init = f.mock.calls[0]![1]!;
     expect(init.method).toBe("POST");
-    expect(JSON.parse(String(init.body))).toEqual({ obchodniJmeno: "pekárna", pocet: 5, start: 0 });
+    expect(JSON.parse(String(init.body))).toEqual({ obchodniJmeno: "pekárna", pocet: 15, start: 0 });
   });
 
   it("pads short ids", () => {
@@ -113,7 +113,7 @@ describe("FR – Recherche d'entreprises", () => {
       idType: "SIREN",
       name: "BOULANGERIE EXEMPLE",
       status: "active",
-      legalForm: "Société à responsabilité limitée (SARL)",
+      legalForm: "Société à responsabilité limitée (sans autre indication)",
       address: { city: "EXEMPLEVILLE", postalCode: "75000", street: "1 RUE DE L'EXEMPLE" },
       vatId: "FR12123456782",
       registeredOn: "2018-09-01",

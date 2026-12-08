@@ -7,6 +7,8 @@ export type { VatOptions } from "./vies.js";
 export { builtinAdapters } from "./adapters/index.js";
 export * as adapters from "./adapters/index.js";
 export { RegistryError } from "./errors.js";
+export { createMemoryCache } from "./cache.js";
+export type { Cache, MemoryCacheOptions } from "./cache.js";
 export type { ErrorCode } from "./errors.js";
 export { createHttp } from "./http.js";
 export type { HttpOptions } from "./http.js";
