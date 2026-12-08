@@ -1,7 +1,7 @@
 {
-  "name": "company-registry",
+  "name": "corpdex",
   "version": "0.1.0",
-  "mcpName": "io.github.b33nthere/company-registry",
+  "mcpName": "io.github.b33nthere/corpdex",
   "description": "Look up companies in official government business registers (CH, CZ, EE, FI, FR, GB, LT, LV, NO, PL, RO, SK), the global LEI register, and check EU VAT numbers. One API, one data shape. Library, CLI and MCP server, zero dependencies.",
   "keywords": [
     "company",
@@ -28,13 +28,13 @@
   ],
   "author": "b33nthere",
   "license": "MIT",
-  "homepage": "https://github.com/b33nthere/company-registry#readme",
+  "homepage": "https://github.com/b33nthere/corpdex#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/b33nthere/company-registry.git"
+    "url": "git+https://github.com/b33nthere/corpdex.git"
   },
   "bugs": {
-    "url": "https://github.com/b33nthere/company-registry/issues"
+    "url": "https://github.com/b33nthere/corpdex/issues"
   },
   "type": "module",
   "main": "./dist/index.js",
@@ -47,8 +47,8 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "company-registry": "dist/bin.js",
-    "company-registry-mcp": "dist/mcp-bin.js"
+    "corpdex": "dist/bin.js",
+    "corpdex-mcp": "dist/mcp-bin.js"
   },
   "files": [
     "dist",

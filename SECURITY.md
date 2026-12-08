@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security problems privately through [GitHub's private vulnerability reporting](https://github.com/b33nthere/company-registry/security/advisories/new), not in a public issue.
+Please report security problems privately through [GitHub's private vulnerability reporting](https://github.com/b33nthere/corpdex/security/advisories/new), not in a public issue.
 
 You can expect a first answer within 7 days. Once a fix is released, you will be credited in the changelog unless you prefer otherwise.
 

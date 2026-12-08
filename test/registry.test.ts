@@ -63,7 +63,7 @@ describe("requests", () => {
     const headers = f.mock.calls[0]![1]!.headers as Record<string, string>;
     expect(headers["user-agent"]).toBe(USER_AGENT);
     expect(headers.accept).toBe("application/json");
-    expect(USER_AGENT).toMatch(/^company-registry\/\d/);
+    expect(USER_AGENT).toMatch(/^corpdex\/\d/);
   });
 
   it("search ignores 1-character queries and caps the limit", async () => {

@@ -1,6 +1,6 @@
 # Remote MCP server over Streamable HTTP.
-#   docker build -t company-registry .
-#   docker run -p 3000:3000 company-registry      → http://localhost:3000/mcp
+#   docker build -t corpdex .
+#   docker run -p 3000:3000 corpdex      → http://localhost:3000/mcp
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json tsconfig.json tsconfig.build.json ./

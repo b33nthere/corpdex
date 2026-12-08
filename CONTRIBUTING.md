@@ -7,8 +7,8 @@ Pick something from [GOOD_FIRST_ISSUES.md](GOOD_FIRST_ISSUES.md) or open an issu
 ## Setup
 
 ```sh
-git clone https://github.com/b33nthere/company-registry.git
-cd company-registry
+git clone https://github.com/b33nthere/corpdex.git
+cd corpdex
 npm install
 npm test
 ```

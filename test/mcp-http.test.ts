@@ -57,7 +57,7 @@ describe("MCP over HTTP", () => {
   it("GET on the endpoint is 405, other paths 404, / describes the server", async () => {
     expect((await handler(new Request("http://localhost/mcp"))).status).toBe(405);
     expect((await handler(new Request("http://localhost/nope"))).status).toBe(404);
-    expect(await (await handler(new Request("http://localhost/"))).json()).toMatchObject({ name: "company-registry", mcp: "/mcp" });
+    expect(await (await handler(new Request("http://localhost/"))).json()).toMatchObject({ name: "corpdex", mcp: "/mcp" });
   });
 
   it("refuses bodies over the limit", async () => {

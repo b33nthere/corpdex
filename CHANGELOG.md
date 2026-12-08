@@ -17,7 +17,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Automatic retries with backoff for HTTP 429, 502, 503, 504 and network errors (`retries`, `retryDelayMs`).
 - EU VAT number check through VIES.
 - Offline ID validation with check digits.
-- Command-line tool `company-registry`, with `lei`, `batch` (table, CSV or JSON) and one-word ids like `CZ12345679`.
-- MCP server, started with `company-registry mcp` (or `company-registry-mcp`), over stdio or Streamable HTTP (`--http`, with Origin checks and per-IP rate limiting). `createMcpHttpHandler` runs it on Cloudflare Workers, Deno or Bun; a Dockerfile is included.
+- Command-line tool `corpdex`, with `lei`, `batch` (table, CSV or JSON) and one-word ids like `CZ12345679`.
+- MCP server, started with `corpdex mcp` (or `corpdex-mcp`), over stdio or Streamable HTTP (`--http`, with Origin checks and per-IP rate limiting). `createMcpHttpHandler` runs it on Cloudflare Workers, Deno or Bun; a Dockerfile is included.
 - `server.json` for the official MCP Registry and a tag-triggered release workflow (npm with provenance, MCP Registry).
 - MCP tools `lookup_company`, `search_companies`, `lookup_companies`, `lookup_lei`, `check_vat` and `list_countries`, all marked read-only and returning structured content.

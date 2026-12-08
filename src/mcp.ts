@@ -162,7 +162,7 @@ export async function handle(msg: Request, opts: RegistryOptions = {}): Promise<
       return reply({
         protocolVersion: SUPPORTED_PROTOCOL_VERSIONS.includes(String(msg.params?.protocolVersion)) ? String(msg.params?.protocolVersion) : PROTOCOL_VERSION,
         capabilities: { tools: {} },
-        serverInfo: { name: "company-registry", version: VERSION },
+        serverInfo: { name: "corpdex", version: VERSION },
         instructions: `Look up companies in official government registers (${countryList()}), in the worldwide LEI register, and check EU VAT numbers. Data comes live from the registers; cite the source URL when you use it.`,
       });
     case "ping":

@@ -4,11 +4,11 @@ import { serve } from "./mcp.js";
 import { serveHttp } from "./mcp-http.js";
 import { VERSION } from "./version.js";
 
-export const MCP_HELP = `company-registry mcp ${VERSION}
+export const MCP_HELP = `corpdex mcp ${VERSION}
 MCP server for official company registers.
 
-  company-registry mcp                       stdio (what desktop and CLI clients start)
-  company-registry mcp --http [--port 3000]  Streamable HTTP on http://127.0.0.1:3000/mcp
+  corpdex mcp                       stdio (what desktop and CLI clients start)
+  corpdex mcp --http [--port 3000]  Streamable HTTP on http://127.0.0.1:3000/mcp
 
 Options for --http
   --port <n>             default 3000, or $PORT
@@ -19,7 +19,7 @@ Options for --http
 Environment: COMPANIES_HOUSE_API_KEY enables GB.
 `;
 
-/** Start the MCP server (stdio by default, HTTP with --http). Used by `company-registry mcp` and `company-registry-mcp`. */
+/** Start the MCP server (stdio by default, HTTP with --http). Used by `corpdex mcp` and `corpdex-mcp`. */
 export async function runMcp(argv: string[]): Promise<void> {
   const { values: o } = parseArgs({
     args: argv,
@@ -47,7 +47,7 @@ export async function runMcp(argv: string[]): Promise<void> {
       allowedOrigins: o["allow-origin"],
       rateLimitPerMinute: o["rate-limit"] !== undefined ? Number(o["rate-limit"]) : undefined,
     });
-    process.stderr.write(`company-registry MCP server listening on ${url}\n`);
+    process.stderr.write(`corpdex MCP server listening on ${url}\n`);
     return;
   }
   // stdout is the protocol channel: log only to stderr.

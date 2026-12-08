@@ -13,7 +13,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Output of `company-registry --version` and `node --version`
+      description: Output of `corpdex --version` and `node --version`
   - type: textarea
     id: extra
     attributes:

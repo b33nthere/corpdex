@@ -1,12 +1,12 @@
 <div align="center">
 
-# company-registry
+# corpdex
 
 **Look up any company in its country's official business register, by its ID.**<br>
 12 national registers, the global LEI register and EU VAT checks. One API, one data shape.<br>
 Library, CLI, and an MCP server for Claude, Codex, Gemini, Cursor and other AI tools.
 
-[![CI](https://github.com/b33nthere/company-registry/actions/workflows/ci.yml/badge.svg)](https://github.com/b33nthere/company-registry/actions/workflows/ci.yml)
+[![CI](https://github.com/b33nthere/corpdex/actions/workflows/ci.yml/badge.svg)](https://github.com/b33nthere/corpdex/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node 20+](https://img.shields.io/badge/node-%E2%89%A520-339933)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
@@ -32,22 +32,22 @@ Every country runs its own company register, with its own API, ID format and fie
 **Command line**, nothing to install:
 
 ```sh
-npx company-registry CZ 00006947              # look up a company
-npx company-registry CZ00006947               # the same, written as one word
-npx company-registry search NO "bakeri"       # search by name
-npx company-registry vat CZ00006947           # check an EU VAT number
-npx company-registry lei "Equinor"            # search the global LEI register
-npx company-registry batch ids.txt --csv      # look up a whole list
+npx corpdex CZ 00006947              # look up a company
+npx corpdex CZ00006947               # the same, written as one word
+npx corpdex search NO "bakeri"       # search by name
+npx corpdex vat CZ00006947           # check an EU VAT number
+npx corpdex lei "Equinor"            # search the global LEI register
+npx corpdex batch ids.txt --csv      # look up a whole list
 ```
 
 **In your code:**
 
 ```sh
-npm install company-registry
+npm install corpdex
 ```
 
 ```ts
-import { lookup } from "company-registry";
+import { lookup } from "corpdex";
 
 const company = await lookup("NO", "974 760 673");
 console.log(company?.name, company?.status); // "REGISTERENHETEN I BRØNNØYSUND" "active"
@@ -78,13 +78,13 @@ Missing your country? Adding one is about 100 lines. [Here is how.](CONTRIBUTING
 
 The MCP server gives your assistant six tools: `lookup_company`, `search_companies`, `lookup_companies` (many at once), `lookup_lei`, `check_vat` and `list_countries`. All of them only read public data.
 
-Every tool below runs the same command: **`npx -y company-registry mcp`**. Pick yours:
+Every tool below runs the same command: **`npx -y corpdex mcp`**. Pick yours:
 
 <details open>
 <summary><b>Claude Code</b></summary>
 
 ```sh
-claude mcp add company-registry -- npx -y company-registry mcp
+claude mcp add corpdex -- npx -y corpdex mcp
 ```
 
 Add `--scope user` to have it in every project.
@@ -99,9 +99,9 @@ Settings → Developer → Edit Config, then add:
 ```json
 {
   "mcpServers": {
-    "company-registry": {
+    "corpdex": {
       "command": "npx",
-      "args": ["-y", "company-registry", "mcp"]
+      "args": ["-y", "corpdex", "mcp"]
     }
   }
 }
@@ -115,15 +115,15 @@ The file is `claude_desktop_config.json` in `~/Library/Application Support/Claud
 <summary><b>OpenAI Codex</b> (CLI and IDE extension)</summary>
 
 ```sh
-codex mcp add company-registry -- npx -y company-registry mcp
+codex mcp add corpdex -- npx -y corpdex mcp
 ```
 
 Or add to `~/.codex/config.toml`:
 
 ```toml
-[mcp_servers.company-registry]
+[mcp_servers.corpdex]
 command = "npx"
-args = ["-y", "company-registry", "mcp"]
+args = ["-y", "corpdex", "mcp"]
 ```
 
 </details>
@@ -132,7 +132,7 @@ args = ["-y", "company-registry", "mcp"]
 <summary><b>Google Antigravity</b></summary>
 
 ```sh
-agy mcp add company-registry -- npx -y company-registry mcp
+agy mcp add corpdex -- npx -y corpdex mcp
 ```
 
 Or add to `~/.gemini/config/mcp_config.json` (all workspaces) or `.agents/mcp_config.json` (one workspace):
@@ -140,9 +140,9 @@ Or add to `~/.gemini/config/mcp_config.json` (all workspaces) or `.agents/mcp_co
 ```json
 {
   "mcpServers": {
-    "company-registry": {
+    "corpdex": {
       "command": "npx",
-      "args": ["-y", "company-registry", "mcp"]
+      "args": ["-y", "corpdex", "mcp"]
     }
   }
 }
@@ -158,9 +158,9 @@ Add to `~/.gemini/settings.json` (or `.gemini/settings.json` in a project):
 ```json
 {
   "mcpServers": {
-    "company-registry": {
+    "corpdex": {
       "command": "npx",
-      "args": ["-y", "company-registry", "mcp"]
+      "args": ["-y", "corpdex", "mcp"]
     }
   }
 }
@@ -178,9 +178,9 @@ Add to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
 ```json
 {
   "mcpServers": {
-    "company-registry": {
+    "corpdex": {
       "command": "npx",
-      "args": ["-y", "company-registry", "mcp"]
+      "args": ["-y", "corpdex", "mcp"]
     }
   }
 }
@@ -192,7 +192,7 @@ Add to `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project):
 <summary><b>VS Code</b> (GitHub Copilot agent mode)</summary>
 
 ```sh
-code --add-mcp '{"name":"company-registry","type":"stdio","command":"npx","args":["-y","company-registry","mcp"]}'
+code --add-mcp '{"name":"corpdex","type":"stdio","command":"npx","args":["-y","corpdex","mcp"]}'
 ```
 
 Or run **MCP: Add Server** from the Command Palette and choose a stdio command.
@@ -207,9 +207,9 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
 ```json
 {
   "mcpServers": {
-    "company-registry": {
+    "corpdex": {
       "command": "npx",
-      "args": ["-y", "company-registry", "mcp"]
+      "args": ["-y", "corpdex", "mcp"]
     }
   }
 }
@@ -225,9 +225,9 @@ Add to your Zed settings (`zed: open settings`). Zed calls MCP servers `context_
 ```json
 {
   "context_servers": {
-    "company-registry": {
+    "corpdex": {
       "command": "npx",
-      "args": ["-y", "company-registry", "mcp"],
+      "args": ["-y", "corpdex", "mcp"],
       "env": {}
     }
   }
@@ -247,9 +247,9 @@ Both use the common `mcpServers` format:
 ```json
 {
   "mcpServers": {
-    "company-registry": {
+    "corpdex": {
       "command": "npx",
-      "args": ["-y", "company-registry", "mcp"]
+      "args": ["-y", "corpdex", "mcp"]
     }
   }
 }
@@ -260,16 +260,16 @@ Both use the common `mcpServers` format:
 <details>
 <summary><b>Any other MCP client</b></summary>
 
-It is a standard stdio server: command `npx`, arguments `-y company-registry mcp`. Or install it globally with `npm install -g company-registry` and run `company-registry mcp`.
+It is a standard stdio server: command `npx`, arguments `-y corpdex mcp`. Or install it globally with `npm install -g corpdex` and run `corpdex mcp`.
 
-Every release is also published to the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.b33nthere/company-registry`, so clients that browse the registry can install it directly.
+Every release is also published to the [official MCP Registry](https://registry.modelcontextprotocol.io/) as `io.github.b33nthere/corpdex`, so clients that browse the registry can install it directly.
 
 </details>
 
 **Good to know:**
 
-- **UK companies** need a [free Companies House key](https://developer.company-information.service.gov.uk/). Add `"env": { "COMPANIES_HOUSE_API_KEY": "your-key" }` to the server entry (Codex: an `[mcp_servers.company-registry.env]` table; CLIs: `--env COMPANIES_HOUSE_API_KEY=your-key`).
-- **Windows:** if a client can't start `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "company-registry", "mcp"]`.
+- **UK companies** need a [free Companies House key](https://developer.company-information.service.gov.uk/). Add `"env": { "COMPANIES_HOUSE_API_KEY": "your-key" }` to the server entry (Codex: an `[mcp_servers.corpdex.env]` table; CLIs: `--env COMPANIES_HOUSE_API_KEY=your-key`).
+- **Windows:** if a client can't start `npx`, use `"command": "cmd"` with `"args": ["/c", "npx", "-y", "corpdex", "mcp"]`.
 
 Then just ask: *"Is the Norwegian company 974760673 still active?"* or *"Check these five suppliers' VAT numbers."*
 
@@ -278,7 +278,7 @@ Then just ask: *"Is the Norwegian company 974760673 still active?"* or *"Check t
 Tools like claude.ai connectors or ChatGPT need a URL instead of a command. The same server speaks MCP over Streamable HTTP:
 
 ```sh
-npx -y company-registry mcp --http --port 3000      # http://127.0.0.1:3000/mcp
+npx -y corpdex mcp --http --port 3000      # http://127.0.0.1:3000/mcp
 ```
 
 To host it for others, run it with `--host 0.0.0.0` behind HTTPS, use the [Dockerfile](Dockerfile), or deploy the [Cloudflare Worker example](examples/cloudflare-worker.mjs). It is stateless, checks the `Origin` header, and limits each IP to 60 requests a minute when it is reachable from outside (`--rate-limit` changes that).
@@ -289,7 +289,7 @@ To host it for others, run it with `--host 0.0.0.0` behind HTTPS, use the [Docke
 <summary><b>Functions</b></summary>
 
 ```ts
-import { lookup, lookupMany, search, lookupLei, searchLei, checkVat, validateId, countries, createMemoryCache } from "company-registry";
+import { lookup, lookupMany, search, lookupLei, searchLei, checkVat, validateId, countries, createMemoryCache } from "corpdex";
 
 await lookup("FR", "120 027 016");              // Company | null
 await search("FI", "nokia", { limit: 5 });      // SearchResult[]
@@ -317,7 +317,7 @@ await lookup("GB", "00102498", {
   timeoutMs: 5000,         // per request, default 10000
   retries: 2,              // after HTTP 429/502/503/504 or a network error, default 2
   fetch: myFetch,          // custom fetch: proxy, cache, tests
-  userAgent: "my-app/1.0", // default: company-registry/<version> (+repo URL)
+  userAgent: "my-app/1.0", // default: corpdex/<version> (+repo URL)
   cache: createMemoryCache(), // optional: reuse answers for an hour instead of asking again
 });
 
@@ -374,13 +374,13 @@ A field the register does not publish is left out, never guessed.
 <summary><b>CLI commands, batch files and exit codes</b></summary>
 
 ```text
-company-registry <country> <id>           look up one company (or <country><id> as one word)
-company-registry search <country> <name>  search by name
-company-registry vat <vat-id>             check an EU VAT number
-company-registry lei <LEI or name>        global LEI register
-company-registry batch [file]             look up a list (file or stdin)
-company-registry validate <country> <id>  offline check-digit test
-company-registry countries                list supported registers
+corpdex <country> <id>           look up one company (or <country><id> as one word)
+corpdex search <country> <name>  search by name
+corpdex vat <vat-id>             check an EU VAT number
+corpdex lei <LEI or name>        global LEI register
+corpdex batch [file]             look up a list (file or stdin)
+corpdex validate <country> <id>  offline check-digit test
+corpdex countries                list supported registers
 
 --json  --csv  --limit <n>  --timeout <ms>  --version  --help
 ```
@@ -415,7 +415,7 @@ Each country is one adapter file in [`src/adapters/`](src/adapters). It cleans u
   - **EE:** uses the register website's search endpoint, as there is no JSON API.
   - **PL:** covers companies (KRS), but not sole traders (CEIDG).
   - **LEI:** covers mostly firms active in financial markets.
-- **Registers change.** If a lookup breaks, [tell us](https://github.com/b33nthere/company-registry/issues/new?template=register-changed.yml). A weekly CI job checks every register live.
+- **Registers change.** If a lookup breaks, [tell us](https://github.com/b33nthere/corpdex/issues/new?template=register-changed.yml). A weekly CI job checks every register live.
 
 ## Contributing
 

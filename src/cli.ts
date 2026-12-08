@@ -7,19 +7,19 @@ import type { Company, SearchResult, VatCheck } from "./types.js";
 import { VERSION } from "./version.js";
 import { checkVat } from "./vies.js";
 
-const HELP = `company-registry ${VERSION}
+const HELP = `corpdex ${VERSION}
 Look up companies in official government registers.
 
 Usage
-  company-registry <country> <id>             Look up one company
-  company-registry search <country> <name>    Search by name
-  company-registry <country><id>              The same, written as one word (e.g. CZ12345679)
-  company-registry vat <vat-id>               Check an EU VAT number (VIES)
-  company-registry lei <LEI or name>          Look up or search the global LEI register (GLEIF)
-  company-registry batch [file]               Look up many: one "<country> <id>" per line (file or stdin)
-  company-registry validate <country> <id>    Check the id's format and check digit (offline)
-  company-registry countries                  List supported countries
-  company-registry mcp [--http]               Start the MCP server for AI assistants (see: mcp --help)
+  corpdex <country> <id>             Look up one company
+  corpdex search <country> <name>    Search by name
+  corpdex <country><id>              The same, written as one word (e.g. CZ12345679)
+  corpdex vat <vat-id>               Check an EU VAT number (VIES)
+  corpdex lei <LEI or name>          Look up or search the global LEI register (GLEIF)
+  corpdex batch [file]               Look up many: one "<country> <id>" per line (file or stdin)
+  corpdex validate <country> <id>    Check the id's format and check digit (offline)
+  corpdex countries                  List supported countries
+  corpdex mcp [--http]               Start the MCP server for AI assistants (see: mcp --help)
 
 Options
   -j, --json            Print JSON
@@ -33,11 +33,11 @@ API keys (only some registers need one)
   GB: set COMPANIES_HOUSE_API_KEY
 
 Examples
-  company-registry CZ 12345679
-  company-registry search NO "bakeri"
-  company-registry vat CZ12345679
-  company-registry lei "Example Bakery"
-  company-registry batch ids.txt --csv > companies.csv
+  corpdex CZ 12345679
+  corpdex search NO "bakeri"
+  corpdex vat CZ12345679
+  corpdex lei "Example Bakery"
+  corpdex batch ids.txt --csv > companies.csv
 `;
 
 export interface CliIO {
@@ -171,19 +171,19 @@ export async function main(argv: string[], io: CliIO, deps: Deps = DEPS): Promis
         return 0;
       }
       case "validate": {
-        if (rest.length < 2) return io.stderr("Usage: company-registry validate <country> <id>\n"), 2;
+        if (rest.length < 2) return io.stderr("Usage: corpdex validate <country> <id>\n"), 2;
         const ok = validateId(rest[0]!, rest.slice(1).join(" "));
         out({ valid: ok }, ok ? "valid format\n" : "NOT valid\n");
         return ok ? 0 : 1;
       }
       case "vat": {
-        if (rest.length < 1) return io.stderr("Usage: company-registry vat <vat-id>\n"), 2;
+        if (rest.length < 1) return io.stderr("Usage: corpdex vat <vat-id>\n"), 2;
         const v = await deps.checkVat(rest.join(""), opts);
         out(v, formatVat(v));
         return v.valid ? 0 : 1;
       }
       case "lei": {
-        if (rest.length < 1) return io.stderr("Usage: company-registry lei <LEI or company name>\n"), 2;
+        if (rest.length < 1) return io.stderr("Usage: corpdex lei <LEI or company name>\n"), 2;
         const q = rest.join(" ");
         if (/^[0-9A-Z]{18}\d{2}$/i.test(q.replace(/\s/g, ""))) {
           const c = await deps.lookupLei(q, opts);
@@ -219,7 +219,7 @@ export async function main(argv: string[], io: CliIO, deps: Deps = DEPS): Promis
         return rows.some((r) => r.error) ? 2 : rows.some((r) => !r.company) ? 1 : 0;
       }
       case "search": {
-        if (rest.length < 2) return io.stderr("Usage: company-registry search <country> <name>\n"), 2;
+        if (rest.length < 2) return io.stderr("Usage: corpdex search <country> <name>\n"), 2;
         const r = await deps.search(rest[0]!, rest.slice(1).join(" "), { ...opts, limit });
         out(r, formatSearch(r));
         return r.length ? 0 : 1;

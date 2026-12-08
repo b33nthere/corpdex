@@ -65,7 +65,7 @@ export function createMcpHttpHandler(options: McpHttpOptions = {}) {
 
     if (url.pathname !== path) {
       if (url.pathname === "/" && request.method === "GET") {
-        return json({ name: "company-registry", version: VERSION, mcp: path }, 200, cors);
+        return json({ name: "corpdex", version: VERSION, mcp: path }, 200, cors);
       }
       return json({ error: "Not found" }, 404, cors);
     }

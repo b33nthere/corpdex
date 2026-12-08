@@ -17,6 +17,6 @@ body:
     id: error
     attributes:
       label: What you got
-      description: The error code or the wrong field, e.g. output of `company-registry CC ID --json`.
+      description: The error code or the wrong field, e.g. output of `corpdex CC ID --json`.
     validations:
       required: true

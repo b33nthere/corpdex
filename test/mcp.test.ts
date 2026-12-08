@@ -10,7 +10,7 @@ const call = (name: string, args: object) => handle({ jsonrpc: "2.0", id: 1, met
 describe("MCP server", () => {
   it("initialize echoes the protocol version", async () => {
     const r = await handle({ jsonrpc: "2.0", id: 0, method: "initialize", params: { protocolVersion: "2025-03-26" } });
-    expect(r).toMatchObject({ id: 0, result: { protocolVersion: "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "company-registry" } } });
+    expect(r).toMatchObject({ id: 0, result: { protocolVersion: "2025-03-26", capabilities: { tools: {} }, serverInfo: { name: "corpdex" } } });
   });
 
   it("lists tools with input schemas", async () => {
