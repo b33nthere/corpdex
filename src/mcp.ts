@@ -25,7 +25,7 @@ export const TOOLS = [
   {
     name: "verify_company",
     title: "Verify a company (KYB check)",
-    annotations: READ_ONLY,
+    annotations: { title: "Verify a company (KYB check)", ...READ_ONLY },
     description:
       "Check a business partner in one call: does the company exist in the official register, is it active, does the name you were given match, is it in insolvency (Czech ISIR), is its EU VAT number valid (VIES), is it on the EU, UN or OFAC sanctions lists, and does it have an LEI. Returns a verdict (pass, warn or fail) with one line per check. A sanctions name match is a warning to check by hand, not proof. Use this before paying an invoice or signing with a supplier.",
     inputSchema: {
@@ -42,7 +42,7 @@ export const TOOLS = [
   {
     name: "lookup_company",
     title: "Look up a company",
-    annotations: READ_ONLY,
+    annotations: { title: "Look up a company", ...READ_ONLY },
     description:
       "Look up a company in the official government business register of a country by its national identifier (e.g. Czech IČO, French SIREN, Norwegian organisasjonsnummer). Returns name, status, legal form, address, VAT id and registration date. If you only have a name, call search_companies first.",
     inputSchema: {
@@ -57,7 +57,7 @@ export const TOOLS = [
   {
     name: "search_companies",
     title: "Search companies by name",
-    annotations: READ_ONLY,
+    annotations: { title: "Search companies by name", ...READ_ONLY },
     description: "Search companies by name in the official business register of a country. Returns ids to use with lookup_company.",
     inputSchema: {
       type: "object",
@@ -72,7 +72,7 @@ export const TOOLS = [
   {
     name: "check_vat",
     title: "Check an EU VAT number",
-    annotations: READ_ONLY,
+    annotations: { title: "Check an EU VAT number", ...READ_ONLY },
     description: "Check whether an EU VAT number is currently valid, using the European Commission's VIES service. Returns the registered name and address when the member state provides them.",
     inputSchema: {
       type: "object",
@@ -83,7 +83,7 @@ export const TOOLS = [
   {
     name: "lookup_companies",
     title: "Look up many companies",
-    annotations: READ_ONLY,
+    annotations: { title: "Look up many companies", ...READ_ONLY },
     description: "Look up several companies at once (max 50), possibly in different countries. Failures are reported per item.",
     inputSchema: {
       type: "object",
@@ -104,7 +104,7 @@ export const TOOLS = [
   {
     name: "lookup_lei",
     title: "Global LEI register (GLEIF)",
-    annotations: READ_ONLY,
+    annotations: { title: "Global LEI register (GLEIF)", ...READ_ONLY },
     description:
       "Look up a Legal Entity Identifier, or search legal entities by name, in the worldwide GLEIF register. Works for any country, mostly for companies active in financial markets. Returns the national registration number when known.",
     inputSchema: {
@@ -119,7 +119,7 @@ export const TOOLS = [
   {
     name: "list_countries",
     title: "Supported countries",
-    annotations: READ_ONLY,
+    annotations: { title: "Supported countries", ...READ_ONLY },
     description: "List the countries and registers supported by lookup_company and search_companies.",
     inputSchema: { type: "object", properties: {} },
   },
