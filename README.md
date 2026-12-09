@@ -14,6 +14,7 @@ Library, CLI, and an MCP server for Claude, Codex, Gemini, Cursor and other AI t
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 [![npm](https://img.shields.io/npm/v/corpdex)](https://www.npmjs.com/package/corpdex)
 [![Glama MCP server](https://glama.ai/mcp/servers/b33nthere/corpdex/badges/score.svg)](https://glama.ai/mcp/servers/b33nthere/corpdex)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/b33nthere/corpdex/badge)](https://scorecard.dev/viewer/?uri=github.com/b33nthere/corpdex)
 
 [Website](https://b33nthere.github.io/corpdex/) · [Quick start](#quick-start) · [Countries](#supported-registers) · [Connect your AI tool](#connect-your-ai-tool) · [API](#api-reference) · [Add your country](CONTRIBUTING.md#add-a-country) · [繁體中文](docs/README.zh-TW.md)
 
