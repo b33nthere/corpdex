@@ -483,7 +483,7 @@ Each country is one adapter file in [`src/adapters/`](src/adapters). It cleans u
 
 ## Contributing
 
-New countries are the most valuable help. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or pick a task from [GOOD_FIRST_ISSUES.md](GOOD_FIRST_ISSUES.md).
+New countries are the most valuable help: Denmark, the Netherlands, Belgium, Sweden, Ireland, Australia, New Zealand and Croatia are [open for the taking](https://github.com/b33nthere/corpdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22new+country%22). Each one is a single adapter file plus tests, and [CONTRIBUTING.md](CONTRIBUTING.md) walks you through it. Smaller tasks are labelled [good first issue](https://github.com/b33nthere/corpdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Comment on an issue to claim it; pull requests get a review within a day or two.
 
 ```sh
 npm install && npm test   # offline unit tests
