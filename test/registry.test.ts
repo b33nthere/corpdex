@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { builtinAdapters } from "../src/adapters/index.js";
 import { RegistryError } from "../src/errors.js";
-import { countries, lookup, normalizeId, search, validateId } from "../src/registry.js";
+import { countries, lookup, search, validateId } from "../src/registry.js";
 import type { Adapter } from "../src/types.js";
 import { USER_AGENT, VERSION } from "../src/version.js";
 import { fakeFetch, NOW } from "./helpers.js";
@@ -122,26 +122,4 @@ describe("built-in adapters", () => {
 
 it("VERSION matches package.json", () => {
   expect(VERSION).toBe(JSON.parse(readFileSync("package.json", "utf8")).version);
-});
-
-describe("Portugal offline validation", () => {
-  it("normalizes country prefix and spaces and checks the digit", () => {
-    expect(normalizeId(" pt ", " PT 500 000 050 ")).toBe("500000050");
-    expect(validateId("pt", "500 000 050")).toBe(true);
-    expect(validateId("PT", "PT500000051")).toBe(false);
-    expect(normalizeId("PT", "500-000-050")).toBeNull();
-    expect(validateId("PT", "000000000")).toBe(false);
-  });
-
-  it("does not advertise or attempt live lookup or search", async () => {
-    expect(countries().some((c) => c.country === "PT")).toBe(false);
-    const f = fakeFetch({});
-    await expect(lookup("PT", "500000050", { fetch: f })).rejects.toMatchObject({ code: "unsupported-country" });
-    await expect(search("PT", "Example", { fetch: f })).rejects.toMatchObject({ code: "unsupported-country" });
-    expect(f).not.toHaveBeenCalled();
-  });
-
-  it("preserves an explicitly supplied adapter set", () => {
-    expect(() => validateId("PT", "500000050", { adapters: [] })).toThrow(RegistryError);
-  });
 });

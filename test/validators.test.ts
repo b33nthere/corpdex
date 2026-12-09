@@ -9,7 +9,6 @@ import {
   isValidLvRegcode,
   isValidOrgnr,
   isValidRoCui,
-  isValidPtNipc,
   isValidYTunnus,
 } from "../src/validators.js";
 
@@ -25,7 +24,6 @@ describe.each([
   ["Juridinio asmens kodas (LT)", isValidLtCode, ["123456786"], ["123456787", "12345678"]],
   ["UID (CH)", isValidChUid, ["123456788"], ["123456789", "12345678"]],
   ["CUI (RO)", isValidRoCui, ["12345674", "19"], ["12345675", "1", "12345678901"]],
-  ["NIPC (PT)", isValidPtNipc, ["500000050", "500000000", "500000069", "500000131"], ["500000051", "500000001", "500000068", "500000130", "000000000", "50000005", "5000000500", "50000005a", "500000050\n"]],
   ["LEI", isValidLei, ["EXAMPLE0BAKERY000006"], ["EXAMPLE0BAKERY000007", "example0bakery000006", "EXAMPLE0BAKERY0006"]],
 ])("%s", (_name, fn, valid, invalid) => {
   it.each(valid)("accepts %s", (id) => expect(fn(id)).toBe(true));

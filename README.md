@@ -33,8 +33,6 @@ Every country runs its own company register, with its own API, ID format and fie
 - **Built for AI agents.** The MCP server lets an assistant check a real company instead of guessing, with ready-made prompts for vetting suppliers and invoices.
 - **Small and robust.** Zero dependencies, automatic retries for busy registers, one file per country.
 
-Portugal (PT) is also supported for offline NIF/NIPC format and check-digit validation via `validateId`, `normalizeId` and `corpdex validate PT <id>`. A valid check digit does not establish registration, legal status or taxpayer category. Live lookup and search are not supported for PT.
-
 ## Quick start
 
 **Command line**, nothing to install:

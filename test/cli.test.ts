@@ -81,11 +81,6 @@ describe("cli", () => {
     expect((await run(["validate", "NO", "123456789"])).code).toBe(1);
   });
 
-  it("validates Portuguese check digits offline", async () => {
-    expect((await run(["validate", "PT", "500", "000", "050"])).code).toBe(0);
-    expect((await run(["validate", "PT", "500000051"])).code).toBe(1);
-  });
-
   it("countries", async () => {
     const r = await run(["countries"]);
     expect(r.stdout).toMatch(/^CZ\s+IČO/m);
