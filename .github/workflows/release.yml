@@ -49,6 +49,11 @@ jobs:
 
       - name: Publish to npm
         run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "corpdex@$VERSION" version >/dev/null 2>&1; then
+            echo "corpdex@$VERSION is already on npm, skipping"
+            exit 0
+          fi
           npm install -g npm@latest
           npm publish --access public --provenance
         env:
