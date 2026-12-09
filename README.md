@@ -323,6 +323,8 @@ Then just ask: *"Is the Norwegian company 974760673 still active?"* or *"Check t
 
 ### Run it as a remote server (HTTP)
 
+**Hosted instance:** `https://corpdex.onrender.com/mcp`. Add it as a custom connector in claude.ai (Settings → Connectors) or any client that takes an MCP URL, no install needed. It runs on a free plan, so the first request after a quiet spell can take up to a minute while it wakes up, and each IP gets 60 requests a minute. For anything regular, run your own.
+
 Tools like claude.ai connectors or ChatGPT need a URL instead of a command. The same server speaks MCP over Streamable HTTP:
 
 ```sh
