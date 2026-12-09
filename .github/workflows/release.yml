@@ -40,8 +40,9 @@ jobs:
           SRV=$(node -p "require('./server.json').version")
           SRV_PKG=$(node -p "require('./server.json').packages[0].version")
           PLUGIN=$(node -p "require('./plugin/.claude-plugin/plugin.json').version")
-          echo "tag $TAG, package.json $PKG, server.json $SRV / $SRV_PKG, plugin $PLUGIN"
-          test "$TAG" = "$PKG" && test "$TAG" = "$SRV" && test "$TAG" = "$SRV_PKG" && test "$TAG" = "$PLUGIN"
+          PIN=$(node -p "require('./plugin/.mcp.json').mcpServers.corpdex.args[1]")
+          echo "tag $TAG, package.json $PKG, server.json $SRV / $SRV_PKG, plugin $PLUGIN, plugin pins $PIN"
+          test "$TAG" = "$PKG" && test "$TAG" = "$SRV" && test "$TAG" = "$SRV_PKG" && test "$TAG" = "$PLUGIN" && test "corpdex@$TAG" = "$PIN"
 
       - run: npm ci
       - run: npm run typecheck
