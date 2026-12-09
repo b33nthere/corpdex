@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.svg" alt="" width="96" height="96">
+
 # corpdex
 
 **Look up and verify companies in official government registers.**<br>
