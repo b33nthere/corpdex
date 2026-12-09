@@ -1,6 +1,6 @@
 {
   "name": "corpdex",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Look up and verify companies in official government registers (14 countries), the GLEIF LEI register and EU VAT (VIES), with EU/UN/OFAC sanctions and Czech insolvency checks. Free public data, no API keys.",
   "author": {
     "name": "b33nthere",

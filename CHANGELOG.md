@@ -4,6 +4,8 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.1]
+
 ### Added
 
 - Claude Code plugin (`/plugin install corpdex --marketplace b33nthere/corpdex`): the MCP server plus a skill that tells Claude when and how to verify a company.
