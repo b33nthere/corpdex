@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "corpdex": {
+      "command": "npx",
+      "args": ["-y", "corpdex", "mcp"]
+    }
+  }
+}

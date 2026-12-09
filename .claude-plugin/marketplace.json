@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "corpdex",
+  "description": "corpdex: look up and verify companies in official government registers",
+  "owner": {
+    "name": "b33nthere"
+  },
+  "plugins": [
+    {
+      "name": "corpdex",
+      "description": "Look up and verify companies in 14 official government registers, the GLEIF LEI register and EU VIES, with EU/UN/OFAC sanctions and Czech insolvency checks.",
+      "source": "./plugin",
+      "category": "productivity",
+      "homepage": "https://github.com/b33nthere/corpdex"
+    }
+  ]
+}

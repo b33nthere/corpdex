@@ -121,6 +121,16 @@ Every tool below runs the same command: **`npx -y corpdex mcp`**. Pick yours:
 <details open>
 <summary><b>Claude Code</b></summary>
 
+As a plugin, with the MCP server and a skill that tells Claude when and how to verify a company:
+
+```text
+/plugin install corpdex --marketplace b33nthere/corpdex
+```
+
+On Claude Code older than 2.1.275, run `/plugin marketplace add b33nthere/corpdex` first, then `/plugin install corpdex@corpdex`.
+
+Or only the MCP server:
+
 ```sh
 claude mcp add corpdex -- npx -y corpdex mcp
 ```
