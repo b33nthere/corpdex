@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>corpdex: verify a company before you pay it</title>
+<meta name="description" content="Look up and verify companies in official business registers of 14 countries, EU VAT, LEI and the EU, UN and OFAC sanctions lists. Open-source library, CLI and MCP server for AI agents.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta property="og:title" content="corpdex: verify a company before you pay it">
+<meta property="og:description" content="Official business registers of 14 countries, EU VAT, LEI and sanctions lists in one call. Library, CLI and MCP server.">
+<style>
+  :root { --ink:#11161d; --muted:#5a6472; --line:#e4e2dc; --bg:#faf9f6; --accent:#1f7a4d; --code:#11161d; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
+  a { color:inherit; }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 24px; }
+  header { border-bottom:1px solid var(--line); }
+  header .wrap { display:flex; align-items:center; justify-content:space-between; height:64px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:19px; text-decoration:none; }
+  .brand img { width:30px; height:30px; }
+  nav a { margin-left:22px; text-decoration:none; color:var(--muted); font-size:15px; }
+  nav a:hover { color:var(--ink); }
+  .hero { padding:72px 0 40px; display:grid; grid-template-columns:1.05fr 1fr; gap:48px; align-items:center; }
+  h1 { font-size:clamp(34px,5vw,54px); line-height:1.08; letter-spacing:-.02em; margin:0 0 18px; }
+  .lead { font-size:19px; color:var(--muted); margin:0 0 28px; max-width:34em; }
+  .cmd { display:flex; align-items:center; gap:10px; background:var(--code); color:#e9eef3; border-radius:10px; padding:12px 12px 12px 16px; font:15px/1.4 ui-monospace,Consolas,monospace; overflow-x:auto; }
+  .cmd code { white-space:nowrap; flex:1; min-width:0; overflow-x:auto; }
+  .hero > *, .ways > *, .checks > * { min-width:0; }
+  .cmd button { flex:none; background:#2a333f; color:#fff; border:0; border-radius:6px; padding:6px 10px; font:600 13px system-ui; cursor:pointer; }
+  .cmd button.ok { background:var(--accent); }
+  .cmd + .cmd { margin-top:10px; }
+  .label { font-size:13px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin:22px 0 8px; }
+  .demo { width:100%; border-radius:12px; box-shadow:0 20px 50px -20px rgba(17,22,29,.45); background:var(--code); }
+  section { padding:56px 0; border-top:1px solid var(--line); }
+  h2 { font-size:28px; letter-spacing:-.01em; margin:0 0 10px; }
+  .sub { color:var(--muted); margin:0 0 30px; max-width:40em; }
+  .checks { display:grid; grid-template-columns:repeat(2,1fr); gap:0 48px; margin:0; padding:0; list-style:none; }
+  .checks li { padding:14px 0; border-bottom:1px solid var(--line); }
+  .checks b { display:block; }
+  .checks span { color:var(--muted); font-size:15px; }
+  .countries { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0; list-style:none; }
+  .countries li { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 14px; font-size:15px; }
+  .countries li b { margin-right:6px; }
+  .ways { display:grid; grid-template-columns:repeat(3,1fr); gap:36px; }
+  .ways h3 { margin:0 0 6px; font-size:18px; }
+  .ways p { color:var(--muted); font-size:15px; margin:0 0 12px; }
+  .ways .cmd { font-size:13px; }
+  .facts { columns:2; column-gap:48px; margin:0; padding-left:20px; }
+  .facts li { margin:0 0 10px; break-inside:avoid; }
+  footer { border-top:1px solid var(--line); padding:28px 0 48px; color:var(--muted); font-size:15px; }
+  footer a { margin-right:18px; }
+  @media (max-width:820px) {
+    .hero { grid-template-columns:minmax(0,1fr); padding-top:44px; }
+    .checks, .ways { grid-template-columns:minmax(0,1fr); }
+    .facts { columns:1; }
+    nav a:not(.gh) { display:none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="logo.svg" alt="">corpdex</a>
+    <nav>
+      <a href="#connect">Connect</a>
+      <a href="https://www.npmjs.com/package/corpdex">npm</a>
+      <a href="https://glama.ai/mcp/servers/b33nthere/corpdex">Glama</a>
+      <a class="gh" href="https://github.com/b33nthere/corpdex">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Verify a company before you pay it.</h1>
+      <p class="lead">corpdex checks a business partner against official government registers, EU VAT, the LEI register and the EU, UN and OFAC sanctions lists, and gives a pass / warn / fail verdict in one call. A library, a CLI and an MCP server for AI agents.</p>
+      <div class="label">Try it in a terminal</div>
+      <div class="cmd"><code>npx -y corpdex verify FI 0112038-9 --name Nokia</code><button>Copy</button></div>
+      <div class="label">Or add it to Claude as a connector</div>
+      <div class="cmd"><code>https://corpdex.onrender.com/mcp</code><button>Copy</button></div>
+    </div>
+    <img class="demo" src="demo.svg" alt="corpdex looking up and verifying a Czech company in the terminal">
+  </div>
+
+  <section>
+    <h2>What one verification checks</h2>
+    <p class="sub">Every check comes from the source that owns the data. A failed source is reported as such, never as a pass.</p>
+    <ul class="checks">
+      <li><b>Register</b><span>The company exists in the official register of its country.</span></li>
+      <li><b>Status</b><span>It is active, not dissolved or in liquidation.</span></li>
+      <li><b>Name</b><span>The name you were given matches, ignoring accents and legal forms.</span></li>
+      <li><b>EU VAT</b><span>The VAT number is valid in VIES and who it is registered to.</span></li>
+      <li><b>Sanctions</b><span>Screened against the EU, UN and OFAC lists. An ID match fails, a name match warns.</span></li>
+      <li><b>Insolvency</b><span>Ongoing proceedings in the Czech insolvency register (ISIR).</span></li>
+      <li><b>LEI</b><span>Whether it has a Legal Entity Identifier in the GLEIF register.</span></li>
+      <li><b>Check digits</b><span>IDs are cleaned up and validated offline before any request goes out.</span></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>14 national registers</h2>
+    <p class="sub">Looked up live, by national ID or by name. EU VAT covers all 27 member states and Northern Ireland; LEI lookups work worldwide.</p>
+    <ul class="countries">
+      <li><b>CZ</b>Czechia</li><li><b>SK</b>Slovakia</li><li><b>PL</b>Poland</li><li><b>FR</b>France</li>
+      <li><b>FI</b>Finland</li><li><b>NO</b>Norway</li><li><b>EE</b>Estonia</li><li><b>LV</b>Latvia</li>
+      <li><b>LT</b>Lithuania</li><li><b>RO</b>Romania</li><li><b>CH</b>Switzerland</li><li><b>GB</b>United Kingdom</li>
+      <li><b>IL</b>Israel</li><li><b>TW</b>Taiwan</li>
+    </ul>
+    <p class="sub" style="margin-top:22px">Missing yours? <a href="https://github.com/b33nthere/corpdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22new+country%22">Adding a country</a> is one adapter file and its tests.</p>
+  </section>
+
+  <section id="connect">
+    <h2>Use it where you work</h2>
+    <p class="sub">No account and no API key, except a free Companies House key for UK lookups.</p>
+    <div class="ways">
+      <div>
+        <h3>Claude and other AI clients</h3>
+        <p>Add a custom connector with this URL, no sign-in. Or run the server locally over stdio.</p>
+        <div class="cmd"><code>https://corpdex.onrender.com/mcp</code><button>Copy</button></div>
+        <div class="cmd"><code>npx -y corpdex mcp</code><button>Copy</button></div>
+      </div>
+      <div>
+        <h3>Claude Code</h3>
+        <p>Install the plugin, which brings the MCP server and a skill for vetting companies.</p>
+        <div class="cmd"><code>/plugin install corpdex --marketplace b33nthere/corpdex</code><button>Copy</button></div>
+      </div>
+      <div>
+        <h3>TypeScript and the command line</h3>
+        <p>One <code>Company</code> shape for every country, and a batch check for a whole supplier list.</p>
+        <div class="cmd"><code>npm install corpdex</code><button>Copy</button></div>
+        <div class="cmd"><code>npx corpdex verify-batch suppliers.csv --csv</code><button>Copy</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Built to be trusted</h2>
+    <ul class="facts">
+      <li>Official sources only: government APIs and open-data endpoints, no scraping, no paid aggregators.</li>
+      <li>All tools are read-only. The hosted server stores nothing; see the <a href="https://github.com/b33nthere/corpdex/blob/main/PRIVACY.md">privacy policy</a>.</li>
+      <li>Zero runtime dependencies, MIT licensed, published to npm with provenance.</li>
+      <li>Listed in the official <a href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.b33nthere/corpdex">MCP Registry</a> and on <a href="https://glama.ai/mcp/servers/b33nthere/corpdex">Glama</a>.</li>
+      <li>Tested on Linux and Windows for every change, with invented test data only.</li>
+      <li>Open source: <a href="https://github.com/b33nthere/corpdex">read the code</a>, report a broken register, or add a country.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="https://github.com/b33nthere/corpdex">GitHub</a>
+    <a href="https://www.npmjs.com/package/corpdex">npm</a>
+    <a href="https://glama.ai/mcp/servers/b33nthere/corpdex">Glama</a>
+    <a href="https://github.com/b33nthere/corpdex/blob/main/PRIVACY.md">Privacy</a>
+    <span>MIT licensed</span>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll(".cmd button").forEach(b => b.addEventListener("click", async () => {
+  const t = b.previousElementSibling.textContent;
+  try { await navigator.clipboard.writeText(t); }
+  catch { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); document.execCommand("copy"); a.remove(); }
+  b.textContent = "Copied"; b.classList.add("ok");
+  setTimeout(() => { b.textContent = "Copy"; b.classList.remove("ok"); }, 1500);
+}));
+</script>
+</body>
+</html>
