@@ -59,6 +59,18 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
+      - name: Wait until npm shows the new version
+        # A new release stays in npm's automated review for a few minutes; the MCP Registry
+        # rejects a version it can't see yet.
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          for i in $(seq 1 40); do
+            if npm view "corpdex@$VERSION" version >/dev/null 2>&1; then echo "corpdex@$VERSION is on npm"; exit 0; fi
+            echo "corpdex@$VERSION not visible yet, waiting ($i/40)"
+            sleep 30
+          done
+          echo "corpdex@$VERSION still not on npm after 20 minutes"; exit 1
+
       - uses: sigstore/cosign-installer@v3
 
       - name: Publish to the MCP Registry
