@@ -133,6 +133,12 @@ export async function serveHttp(options: ServeHttpOptions = {}): Promise<{ url: 
   const limit = options.rateLimitPerMinute ?? (local ? 0 : 60);
   const handler = createMcpHttpHandler(options);
   const hits = new Map<string, { start: number; count: number }>();
+  // Forget an address a minute after its window started.
+  const sweep = setInterval(() => {
+    const now = Date.now();
+    for (const [ip, h] of hits) if (now - h.start > 60_000) hits.delete(ip);
+  }, 60_000);
+  sweep.unref();
 
   const server = createServer(async (req, res) => {
     try {
@@ -146,7 +152,6 @@ export async function serveHttp(options: ServeHttpOptions = {}): Promise<{ url: 
           res.end(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many requests" } }));
           return;
         }
-        if (hits.size > 10_000) hits.clear();
       }
       const chunks: Buffer[] = [];
       let size = 0;
@@ -181,6 +186,6 @@ export async function serveHttp(options: ServeHttpOptions = {}): Promise<{ url: 
   const port = typeof addr === "object" && addr ? addr.port : options.port;
   return {
     url: `http://${host.includes(":") ? `[${host}]` : host}:${port}${options.path ?? "/mcp"}`,
-    close: () => new Promise((r) => server.close(() => r())),
+    close: () => (clearInterval(sweep), new Promise((r) => server.close(() => r()))),
   };
 }
