@@ -1,6 +1,6 @@
 {
   "name": "corpdex",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "mcpName": "io.github.b33nthere/corpdex",
   "description": "Look up and verify companies in official government registers (CH, CZ, EE, FI, FR, GB, IL, LT, LV, NO, PL, RO, SK, TW), the global LEI register and EU VAT (VIES). One API, one data shape. Library, CLI and MCP server, zero dependencies.",
   "keywords": [
