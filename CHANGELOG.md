@@ -4,6 +4,15 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.0]
+
+### Added
+
+- Sanctions screening in `verify()`: the EU, UN and OFAC (SDN) lists, from their official sources, entities only. A name match is a `warn`, a registration-number match a `fail`. Also `checkSanctions()` and `corpdex sanctions <name>`.
+- Czech insolvency check in `verify()` through the ISIR web service of the Ministry of Justice. Also `checkCzInsolvency()`.
+- `corpdex verify-batch [file]`: verify a supplier list from a CSV file or stdin, with a text, CSV or JSON report.
+- The checks inside `verify()` now run in parallel.
+
 ## [0.1.0]
 
 ### Added

@@ -27,7 +27,7 @@ export const TOOLS = [
     title: "Verify a company (KYB check)",
     annotations: READ_ONLY,
     description:
-      "Check a business partner in one call: does the company exist in the official register, is it active, does the name you were given match, is its EU VAT number valid (VIES), and does it have an LEI. Returns a verdict (pass, warn or fail) with one line per check. Use this before paying an invoice or signing with a supplier.",
+      "Check a business partner in one call: does the company exist in the official register, is it active, does the name you were given match, is it in insolvency (Czech ISIR), is its EU VAT number valid (VIES), is it on the EU, UN or OFAC sanctions lists, and does it have an LEI. Returns a verdict (pass, warn or fail) with one line per check. A sanctions name match is a warning to check by hand, not proof. Use this before paying an invoice or signing with a supplier.",
     inputSchema: {
       type: "object",
       properties: {

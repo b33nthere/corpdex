@@ -2,6 +2,10 @@ export { lookup, lookupMany, search, validateId, normalizeId, countries } from "
 export type { RegistryOptions, BatchItem, BatchResult } from "./registry.js";
 export { lookupLei, searchLei, normalizeLei, findLei } from "./lei.js";
 export { verify, compareNames } from "./verify.js";
+export { checkSanctions, SANCTIONS_SOURCES } from "./sanctions.js";
+export type { SanctionsResult, SanctionsMatch, SanctionedEntity, SanctionsList, SanctionsOptions } from "./sanctions.js";
+export { checkCzInsolvency } from "./insolvency.js";
+export type { InsolvencyProceeding } from "./insolvency.js";
 export type { VerifyInput, VerifyOptions, VerifyResult, VerifyCheck, CheckResult } from "./verify.js";
 export type { LeiOptions } from "./lei.js";
 export { checkVat, parseVatId, VIES_COUNTRIES } from "./vies.js";

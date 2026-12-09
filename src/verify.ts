@@ -3,12 +3,17 @@ import { findLei } from "./lei.js";
 import { lookup, type RegistryOptions } from "./registry.js";
 import type { Company, VatCheck } from "./types.js";
 import { checkVat, parseVatId } from "./vies.js";
+import { compareNames } from "./names.js";
+import { checkCzInsolvency, type InsolvencyProceeding } from "./insolvency.js";
+import { sanctionsIndex, screen, type SanctionsMatch } from "./sanctions.js";
+
+export { compareNames, nameWords } from "./names.js";
 
 export type CheckResult = "pass" | "warn" | "fail" | "skipped";
 
 export interface VerifyCheck {
   /** What was checked. */
-  check: "register" | "status" | "name" | "vat" | "lei";
+  check: "register" | "status" | "insolvency" | "name" | "vat" | "sanctions" | "lei";
   result: CheckResult;
   /** One sentence for people (and AI assistants) explaining the result. */
   detail: string;
@@ -26,6 +31,10 @@ export interface VerifyInput {
 export interface VerifyOptions extends RegistryOptions {
   /** Look for the company's LEI in GLEIF. Default true. */
   lei?: boolean;
+  /** Screen the company against the EU, UN and OFAC sanctions lists. Default true. */
+  sanctions?: boolean;
+  /** Look for insolvency proceedings (Czech ISIR, for CZ companies). Default true. */
+  insolvency?: boolean;
 }
 
 export interface VerifyResult {
@@ -35,51 +44,11 @@ export interface VerifyResult {
   company: Company | null;
   vat?: VatCheck;
   lei?: Company;
+  /** Ongoing insolvency proceedings (CZ only). */
+  insolvency?: InsolvencyProceeding[];
+  /** Sanctions list entries that match the company's ID or name. */
+  sanctions?: SanctionsMatch[];
   checkedAt: string;
-}
-
-const fold = (s: string) =>
-  s
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase();
-
-/** Legal-form words left out when names are compared ("ACME s.r.o." = "Acme"). */
-const LEGAL_WORDS = new Set(
-  "sro spol as akc vos ks zs ops sp z oo zoo gmbh mbh ag kg ohg ug ev sa sarl sas sasu sca snc eurl srl spa ltd limited plc llp lp llc inc corp corporation co company oy oyj ab publ asa ans da sia uab ab ou mtu tu se nv bv cv the and".split(
-    " ",
-  ),
-);
-
-/** Words of a company name without accents, punctuation and legal-form words. Exported for tests. */
-export function nameWords(name: string): string[] {
-  const words = fold(name)
-    .replace(/&/g, " and ")
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
-  // Runs of single letters are abbreviations: "s. r. o." → "sro", "a.s." → "as".
-  const merged: string[] = [];
-  for (let i = 0; i < words.length; i++) {
-    if (words[i]!.length === 1 && words[i + 1]?.length === 1) {
-      let w = "";
-      while (words[i]?.length === 1) w += words[i++];
-      merged.push(w);
-      i--;
-    } else merged.push(words[i]!);
-  }
-  return merged.filter((w) => !LEGAL_WORDS.has(w));
-}
-
-/** Compare two company names: "same", "similar" (most words shared) or "different". Exported for tests. */
-export function compareNames(a: string, b: string): "same" | "similar" | "different" {
-  const x = nameWords(a);
-  const y = nameWords(b);
-  if (!x.length || !y.length) return fold(a).trim() === fold(b).trim() ? "same" : "different";
-  if (x.join(" ") === y.join(" ")) return "same";
-  if (x.join("") === y.join("")) return "same"; // "Ex Ample" / "Example"
-  const sx = new Set(x);
-  const shared = y.filter((w) => sx.has(w)).length;
-  return shared / Math.min(x.length, y.length) >= 0.6 && shared / Math.max(x.length, y.length) >= 0.5 ? "similar" : "different";
 }
 
 const STATUS_CHECK: Record<Company["status"], [CheckResult, string]> = {
@@ -120,6 +89,17 @@ export async function verify(input: VerifyInput, options: VerifyOptions = {}): P
   const [statusResult, statusDetail] = STATUS_CHECK[company.status];
   checks.push({ check: "status", result: statusResult, detail: statusDetail });
 
+  const extra: Partial<VerifyResult> = {};
+  const run = <T>(enabled: boolean, f: () => Promise<T>) => (enabled ? f() : Promise.resolve(undefined));
+
+  // The network checks don't depend on each other: run them together.
+  const [insolvency, vatCheck, sanctions, lei] = await Promise.all([
+    run(options.insolvency !== false && company.country === "CZ", () => insolvencyCheck(company, options, extra)),
+    vatStep(input, company, options, extra),
+    run(options.sanctions !== false, () => sanctionsCheck(input, company, options, extra)),
+    run(options.lei !== false, () => leiCheck(input, company, options, extra)),
+  ]);
+  if (insolvency) checks.push(insolvency);
   if (input.name?.trim()) {
     // Some registers also give the name in English (e.g. Israel); a match with either counts.
     const names = [company.name, ...Object.entries(company.otherIds ?? {}).filter(([k]) => /name/i.test(k)).map(([, v]) => v)];
@@ -134,39 +114,80 @@ export async function verify(input: VerifyInput, options: VerifyOptions = {}): P
     );
   }
 
-  const extra: Partial<VerifyResult> = {};
-  const given = input.vatId?.replace(/[\s.\-]/g, "").toUpperCase();
-  const vatId = given || company.vatId;
-  if (!vatId) {
-    checks.push({ check: "vat", result: "skipped", detail: "No VAT number given and none in the register (the company may not be VAT registered)." });
-  } else if (!parseVatId(vatId)) {
-    checks.push({ check: "vat", result: "skipped", detail: `${vatId} can't be checked in VIES (only EU VAT numbers can).` });
-  } else {
-    try {
-      const v = await checkVat(vatId, options);
-      extra.vat = v;
-      const mismatch = given && company.vatId && given !== company.vatId.replace(/[\s.\-]/g, "").toUpperCase();
-      if (!v.valid) checks.push({ check: "vat", result: "fail", detail: `VIES says ${v.vatId} is not a valid VAT number today.` });
-      else if (mismatch) checks.push({ check: "vat", result: "warn", detail: `${v.vatId} is valid, but the register lists ${company.vatId} for this company.` });
-      else checks.push({ check: "vat", result: "pass", detail: `VIES confirms ${v.vatId} is a valid VAT number.` });
-    } catch (e) {
-      if (e instanceof RegistryError && e.code === "invalid-id") checks.push({ check: "vat", result: "fail", detail: `${vatId} is not a well-formed VAT number.` });
-      else checks.push({ check: "vat", result: "warn", detail: `The VAT number couldn't be checked right now (${e instanceof RegistryError ? e.code : "error"}). Try again later.` });
-    }
-  }
-
-  if (options.lei !== false) {
-    try {
-      const nationalId = company.id;
-      const lei = (await findLei(company.country, nationalId, options)) ?? (nationalId !== input.id.trim() ? await findLei(company.country, input.id.trim(), options) : null);
-      if (lei) {
-        extra.lei = lei;
-        checks.push({ check: "lei", result: "pass", detail: `LEI ${lei.id} (${lei.otherIds?.["LEI registration"] ?? "status unknown"}).` });
-      } else checks.push({ check: "lei", result: "skipped", detail: "No LEI found. Normal for most small companies." });
-    } catch {
-      checks.push({ check: "lei", result: "skipped", detail: "The LEI register couldn't be reached." });
-    }
-  }
+  checks.push(vatCheck);
+  if (sanctions) checks.push(sanctions);
+  if (lei) checks.push(lei);
 
   return result(company, extra);
+}
+
+type Extra = Partial<VerifyResult>;
+
+async function vatStep(input: VerifyInput, company: Company, options: VerifyOptions, extra: Extra): Promise<VerifyCheck> {
+  const given = input.vatId?.replace(/[\s.\-]/g, "").toUpperCase();
+  const vatId = given || company.vatId;
+  if (!vatId) return { check: "vat", result: "skipped", detail: "No VAT number given and none in the register (the company may not be VAT registered)." };
+  if (!parseVatId(vatId)) return { check: "vat", result: "skipped", detail: `${vatId} can't be checked in VIES (only EU VAT numbers can).` };
+  try {
+    const v = await checkVat(vatId, options);
+    extra.vat = v;
+    const mismatch = given && company.vatId && given !== company.vatId.replace(/[\s.\-]/g, "").toUpperCase();
+    if (!v.valid) return { check: "vat", result: "fail", detail: `VIES says ${v.vatId} is not a valid VAT number today.` };
+    if (mismatch) return { check: "vat", result: "warn", detail: `${v.vatId} is valid, but the register lists ${company.vatId} for this company.` };
+    return { check: "vat", result: "pass", detail: `VIES confirms ${v.vatId} is a valid VAT number.` };
+  } catch (e) {
+    if (e instanceof RegistryError && e.code === "invalid-id") return { check: "vat", result: "fail", detail: `${vatId} is not a well-formed VAT number.` };
+    return { check: "vat", result: "warn", detail: `The VAT number couldn't be checked right now (${e instanceof RegistryError ? e.code : "error"}). Try again later.` };
+  }
+}
+
+async function leiCheck(input: VerifyInput, company: Company, options: VerifyOptions, extra: Extra): Promise<VerifyCheck> {
+  try {
+    const nationalId = company.id;
+    const lei = (await findLei(company.country, nationalId, options)) ?? (nationalId !== input.id.trim() ? await findLei(company.country, input.id.trim(), options) : null);
+    if (!lei) return { check: "lei", result: "skipped", detail: "No LEI found. Normal for most small companies." };
+    extra.lei = lei;
+    return { check: "lei", result: "pass", detail: `LEI ${lei.id} (${lei.otherIds?.["LEI registration"] ?? "status unknown"}).` };
+  } catch {
+    return { check: "lei", result: "skipped", detail: "The LEI register couldn't be reached." };
+  }
+}
+
+async function insolvencyCheck(company: Company, options: VerifyOptions, extra: Extra): Promise<VerifyCheck> {
+  try {
+    const found = await checkCzInsolvency(company.id, options);
+    extra.insolvency = found;
+    if (!found.length) return { check: "insolvency", result: "pass", detail: "No ongoing insolvency proceedings in the Czech insolvency register (ISIR)." };
+    const p = found.find((x) => x.stage === "decided") ?? found[0]!;
+    return {
+      check: "insolvency",
+      result: p.stage === "decided" ? "fail" : "warn",
+      detail: `Insolvency register (ISIR): ${p.caseNumber}, ${p.stateText}${p.startedOn ? ` since ${p.startedOn}` : ""}.`,
+    };
+  } catch (e) {
+    return { check: "insolvency", result: "warn", detail: `The insolvency register couldn't be checked right now (${e instanceof RegistryError ? e.code : "error"}).` };
+  }
+}
+
+async function sanctionsCheck(input: VerifyInput, company: Company, options: VerifyOptions, extra: Extra): Promise<VerifyCheck> {
+  try {
+    const index = await sanctionsIndex(options);
+    const names = [company.name, ...Object.entries(company.otherIds ?? {}).filter(([k]) => /name/i.test(k)).map(([, v]) => v)];
+    if (input.name?.trim()) names.push(input.name);
+    const r = screen(index, names, { country: company.country, number: company.id });
+    extra.sanctions = r.matches;
+    const listed = (m: SanctionsMatch) => `${m.entity.list}: "${m.entity.name}"${m.entity.reference ? ` (${m.entity.reference})` : ""}`;
+    const byId = r.matches.filter((m) => m.matchedBy === "id");
+    if (byId.length) return { check: "sanctions", result: "fail", detail: `The company's ID is on a sanctions list. ${byId.map(listed).join("; ")}.` };
+    if (r.matches.length) return { check: "sanctions", result: "warn", detail: `The name matches a sanctions list entry. Check whether it is the same company: ${r.matches.map(listed).join("; ")}.` };
+    if (!r.checked.length) return { check: "sanctions", result: "warn", detail: "The sanctions lists couldn't be downloaded right now." };
+    const missing = r.failed.length ? ` (${r.failed.join(", ")} couldn't be downloaded)` : "";
+    return {
+      check: "sanctions",
+      result: r.failed.length ? "warn" : "pass",
+      detail: `Not on the ${r.checked.join(", ")} sanctions lists (${r.entities.toLocaleString("en")} entities checked)${missing}.`,
+    };
+  } catch {
+    return { check: "sanctions", result: "warn", detail: "The sanctions lists couldn't be checked right now." };
+  }
 }

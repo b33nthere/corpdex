@@ -26,7 +26,8 @@ Every country runs its own company register, with its own API, ID format and fie
 - **Official sources only.** Data comes live from government registers, never from scrapers or paid aggregators.
 - **Same result everywhere.** Name, status, address, legal form and VAT number in one `Company` object, whatever the country.
 - **Safe input.** IDs are cleaned up and their check digit is verified offline, before any request is sent.
-- **Verify in one call.** `verify()` checks that a company exists, is active, has the name you were given, a valid EU VAT number and an LEI, and gives a pass / warn / fail verdict.
+- **Verify in one call.** `verify()` checks that a company exists, is active, is not in insolvency (CZ), has the name you were given, a valid EU VAT number, is not on the EU, UN or OFAC sanctions lists, and has an LEI. You get a pass / warn / fail verdict.
+- **Check a whole supplier list.** `corpdex verify-batch suppliers.csv --csv > report.csv` gives a report you can open in Excel.
 - **Built for AI agents.** The MCP server lets an assistant check a real company instead of guessing, with ready-made prompts for vetting suppliers and invoices.
 - **Small and robust.** Zero dependencies, automatic retries for busy registers, one file per country.
 
@@ -70,11 +71,13 @@ r.checks;  // [{ check: "register", result: "pass", detail: "Found in ARES." }, 
 ```text
 $ npx corpdex verify CZ 00006947 --name "Ministerstvo financí"
 PASS  Ministerstvo financí (CZ 00006947)
-  ✓ register  Found in ARES.
-  ✓ status    The company is active.
-  ✓ name      The name matches the register: "Ministerstvo financí".
-  ✓ vat       VIES confirms CZ00006947 is a valid VAT number.
-  ✓ lei       LEI 3157007EFDLQABN47912 (ISSUED).
+  ✓ register    Found in ARES.
+  ✓ status      The company is active.
+  ✓ insolvency  No ongoing insolvency proceedings in the Czech insolvency register (ISIR).
+  ✓ name        The name matches the register: "Ministerstvo financí".
+  ✓ vat         VIES confirms CZ00006947 is a valid VAT number.
+  ✓ sanctions   Not on the EU, UN, OFAC sanctions lists (12,210 entities checked).
+  ✓ lei         LEI 3157007EFDLQABN47912 (ISSUED).
   Source: https://ares.gov.cz/ekonomicke-subjekty?ico=00006947
 ```
 
@@ -336,7 +339,11 @@ countries();                                    // supported registers
 
 `lookup` returns `null` when the register has no such company. Any other problem throws a `RegistryError`.
 `lookupMany` never throws for one item: each result has `company` or `error`.
-`verify` throws only for an invalid ID or an unsupported country. A register, VIES or GLEIF being down becomes a `warn` or `skipped` check. Pass `{ lei: false }` to skip the LEI lookup.
+`verify` throws only for an invalid ID or an unsupported country. A register, VIES, ISIR or GLEIF being down becomes a `warn` or `skipped` check. Pass `{ lei: false }`, `{ sanctions: false }` or `{ insolvency: false }` to skip a check.
+
+**Sanctions.** The EU consolidated financial sanctions list, the UN Security Council consolidated list and the US OFAC SDN list are downloaded from their official sources on first use (about 35 MB, a few seconds) and kept in memory for 12 hours. Only entities are screened, never people. A match on the name is a `warn`: check by hand whether it is the same company. A match on the registration number (the EU list gives some) is a `fail`. `checkSanctions(name)` screens a name on its own.
+
+**Insolvency.** For Czech companies, `verify` asks the insolvency register (ISIR, Ministry of Justice) for ongoing proceedings. Declared insolvency, bankruptcy, reorganisation or debt relief is a `fail`; a petition not yet decided is a `warn`. `checkCzInsolvency(ico)` gives the proceedings themselves.
 
 </details>
 
@@ -411,6 +418,8 @@ A field the register does not publish is left out, never guessed.
 corpdex <country> <id>           look up one company (or <country><id> as one word)
 corpdex search <country> <name>  search by name
 corpdex verify <country> <id>    verify a company (--name, --vat)
+corpdex verify-batch [file]      verify a list, one "country,id[,name][,vat]" per line (--csv, --json)
+corpdex sanctions <name>         screen a name against the EU, UN and OFAC sanctions lists
 corpdex vat <vat-id>             check an EU VAT number
 corpdex lei <LEI or name>        global LEI register
 corpdex batch [file]             look up a list (file or stdin)
@@ -422,7 +431,7 @@ corpdex countries                list supported registers
 
 A batch file has one company per line, as `CZ 00006947`, `CZ,00006947` or `CZ00006947`. A header row, blank lines and `#` comments are skipped, so a two-column CSV export works as it is.
 
-Exit codes: `0` all found or valid · `1` something not found or invalid · `2` error. `verify` exits `0` on pass, `1` on fail and `3` when something needs a look.
+Exit codes: `0` all found or valid · `1` something not found or invalid · `2` error. `verify` and `verify-batch` exit `0` on pass, `1` on fail and `3` when something needs a look (`verify-batch` exits `2` if any line couldn't be checked). `sanctions` exits `1` when it finds a match.
 For GB, set `COMPANIES_HOUSE_API_KEY`.
 
 </details>

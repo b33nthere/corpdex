@@ -6,7 +6,8 @@ import type { RegistryOptions } from "./registry.js";
 import type { Company, SearchResult, VatCheck } from "./types.js";
 import { VERSION } from "./version.js";
 import { checkVat } from "./vies.js";
-import { verify, type VerifyResult } from "./verify.js";
+import { verify, type VerifyInput, type VerifyResult } from "./verify.js";
+import { checkSanctions, type SanctionsResult } from "./sanctions.js";
 
 const HELP = `corpdex ${VERSION}
 Look up companies in official government registers.
@@ -14,7 +15,9 @@ Look up companies in official government registers.
 Usage
   corpdex <country> <id>             Look up one company
   corpdex search <country> <name>    Search by name
-  corpdex verify <country> <id>      Verify a company: register, status, name, VAT, LEI
+  corpdex verify <country> <id>      Verify a company: register, status, insolvency, name, VAT, sanctions, LEI
+  corpdex verify-batch [file]        Verify a list: "<country>,<id>[,<name>][,<vat>]" per line (file or stdin)
+  corpdex sanctions <name>           Screen a company name against the EU, UN and OFAC sanctions lists
   corpdex <country><id>              The same, written as one word (e.g. CZ12345679)
   corpdex vat <vat-id>               Check an EU VAT number (VIES)
   corpdex lei <LEI or name>          Look up or search the global LEI register (GLEIF)
@@ -40,6 +43,7 @@ Examples
   corpdex CZ 12345679
   corpdex search NO "bakeri"
   corpdex verify CZ 12345679 --name "Example s.r.o."
+  corpdex verify-batch suppliers.csv --csv > report.csv
   corpdex vat CZ12345679
   corpdex lei "Example Bakery"
   corpdex batch ids.txt --csv > companies.csv
@@ -59,6 +63,7 @@ type Deps = {
   searchLei: typeof searchLei;
   lookupMany: typeof lookupMany;
   verify: typeof verify;
+  checkSanctions: typeof checkSanctions;
   /** Reads the batch input: a file, or stdin when `path` is undefined. */
   readInput: (path?: string) => Promise<string>;
 };
@@ -70,7 +75,7 @@ async function readInput(path?: string): Promise<string> {
   return data;
 }
 
-const DEPS: Deps = { lookup, search, checkVat, lookupLei, searchLei, lookupMany, verify, readInput };
+const DEPS: Deps = { lookup, search, checkVat, lookupLei, searchLei, lookupMany, verify, checkSanctions, readInput };
 
 /** "CZ 12345679", "CZ,12345679", "CZ12345679" → { country, id }. Blank lines, # comments and a header row are skipped. */
 export function parseBatch(text: string): { country: string; id: string }[] {
@@ -143,6 +148,43 @@ export function formatVerify(r: VerifyResult): string {
   const width = Math.max(...r.checks.map((c) => c.check.length));
   const lines = r.checks.map((c) => `  ${MARK[c.result]} ${c.check.padEnd(width)}  ${safe(c.detail)}`);
   return [head, ...lines, r.company ? `  Source: ${safe(r.company.source.url)}` : ""].filter(Boolean).join("\n") + "\n";
+}
+
+/**
+ * Lines of "country,id[,name][,vat]" (comma, semicolon or tab), or "CZ 12345679", or "CZ12345679".
+ * Blank lines, # comments and a header row are skipped. Exported for tests.
+ */
+export function parseVerifyBatch(text: string): VerifyInput[] {
+  const out: VerifyInput[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#") || /^"?country\b/i.test(line)) continue;
+    const delim = [";", "\t", ","].find((d) => line.includes(d));
+    const cells = delim ? line.split(delim).map((c) => c.trim().replace(/^"(.*)"$/, "$1").trim()) : [];
+    if (cells.length >= 2 && /^[a-z]{2}$/i.test(cells[0]!)) {
+      out.push({ country: cells[0]!.toUpperCase(), id: cells[1]!, name: cells[2] || undefined, vatId: cells[3] || undefined });
+      continue;
+    }
+    const m = /^([a-z]{2})[\s-]*(.+)$/i.exec(line);
+    if (m) out.push({ country: m[1]!.toUpperCase(), id: m[2]!.trim() });
+  }
+  return out;
+}
+
+/** The checks that need a look, as one line. */
+const problems = (r: VerifyResult) =>
+  r.checks
+    .filter((c) => c.result === "fail" || c.result === "warn")
+    .map((c) => `${c.check}: ${c.detail}`)
+    .join(" | ");
+
+export function formatSanctions(name: string, r: SanctionsResult): string {
+  const head = r.matches.length
+    ? `${r.matches.length} possible match${r.matches.length > 1 ? "es" : ""} for "${safe(name)}":`
+    : `"${safe(name)}" is not on the ${r.checked.join(", ")} sanctions lists (${r.entities.toLocaleString("en")} entities checked).`;
+  const lines = r.matches.map((m) => `  ${m.entity.list.padEnd(4)} ${safe(m.entity.name)}${m.entity.program ? ` · ${safe(m.entity.program)}` : ""}${m.entity.reference ? ` · ${safe(m.entity.reference)}` : ""}`);
+  const failed = r.failed.length ? [`  (couldn't download: ${r.failed.join(", ")})`] : [];
+  return [head, ...lines, ...failed].join("\n") + "\n";
 }
 
 /** Runs the CLI and returns the exit code: 0 found/valid, 1 not found/invalid, 2 error. Exported for tests. */
@@ -242,6 +284,59 @@ export async function main(argv: string[], io: CliIO, deps: Deps = DEPS): Promis
         out(r, formatVerify(r));
         // 0 pass, 1 fail, 3 needs a look
         return r.verdict === "pass" ? 0 : r.verdict === "fail" ? 1 : 3;
+      }
+      case "verify-batch": {
+        const items = parseVerifyBatch(await deps.readInput(rest[0]));
+        if (!items.length) return io.stderr('No input. Give a file, or stdin, with one "<country>,<id>[,<name>][,<vat>]" per line.\n'), 2;
+        type Row = { input: VerifyInput; result?: VerifyResult; error?: { code: string; message: string } };
+        const rows: Row[] = items.map((input) => ({ input }));
+        // A few at a time: registers and VIES limit how fast they may be asked.
+        let next = 0;
+        const worker = async () => {
+          while (next < rows.length) {
+            const row = rows[next++]!;
+            try {
+              row.result = await deps.verify(row.input, opts);
+            } catch (e) {
+              if (!(e instanceof RegistryError)) throw e;
+              row.error = { code: e.code, message: e.message };
+            }
+          }
+        };
+        await Promise.all(Array.from({ length: Math.min(3, rows.length) }, worker));
+        if (o.json) {
+          io.stdout(JSON.stringify(rows, null, 2) + "\n");
+        } else if (o.csv) {
+          const head = ["country", "id", "verdict", "name", "status", "problems", "source"];
+          const lines = rows.map(({ input, result, error }) =>
+            [input.country, result?.company?.id ?? input.id, error ? "error" : result!.verdict, result?.company?.name ?? input.name, result?.company?.status, error ? `${error.code}: ${error.message}` : problems(result!), result?.company?.source.url]
+              .map(csvCell)
+              .join(","),
+          );
+          io.stdout([head.join(","), ...lines].join("\n") + "\n");
+        } else {
+          io.stdout(
+            rows
+              .map(({ input, result, error }) => {
+                const verdict = error ? "ERROR" : VERDICT[result!.verdict];
+                const name = result?.company?.name ?? input.name ?? "";
+                const issue = error ? `${error.code}: ${error.message}` : problems(result!);
+                return `${verdict.padEnd(6)} ${safe(input.country)} ${safe(result?.company?.id ?? input.id).padEnd(14)} ${safe(name)}${issue ? `\n         ${safe(issue)}` : ""}`;
+              })
+              .join("\n") + "\n",
+          );
+          const count = (v: string) => rows.filter((r) => (r.error ? "error" : r.result!.verdict) === v).length;
+          io.stderr(`${rows.length} checked: ${count("pass")} pass, ${count("warn")} need a look, ${count("fail")} fail, ${count("error")} errors\n`);
+        }
+        return rows.some((r) => r.error) ? 2 : rows.some((r) => r.result!.verdict === "fail") ? 1 : rows.some((r) => r.result!.verdict === "warn") ? 3 : 0;
+      }
+      case "sanctions": {
+        if (rest.length < 1) return io.stderr("Usage: corpdex sanctions <company name>\n"), 2;
+        const name = rest.join(" ");
+        const r = await deps.checkSanctions(name, opts);
+        out(r, formatSanctions(name, r));
+        if (!r.checked.length) return 2;
+        return r.matches.length ? 1 : 0;
       }
       case "search": {
         if (rest.length < 2) return io.stderr("Usage: corpdex search <country> <name>\n"), 2;
