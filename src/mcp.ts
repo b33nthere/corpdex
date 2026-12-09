@@ -17,6 +17,8 @@ const PROTOCOL_VERSION = "2025-06-18";
 export const SUPPORTED_PROTOCOL_VERSIONS = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 
 const countryList = () => countries().map((c) => c.country).join(", ");
+const searchList = () => countries().filter((c) => c.search).map((c) => c.country).join(", ");
+const COUNTRY = `ISO 3166-1 alpha-2 code of the register's country, uppercase: ${countryList()}.`;
 
 /** All tools only read public data from remote registers. */
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
@@ -31,8 +33,8 @@ export const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        country: { type: "string", description: "ISO 3166-1 alpha-2 country code of the register." },
-        id: { type: "string", description: "National company identifier (IČO, SIREN, Y-tunnus, UID…)." },
+        country: { type: "string", description: COUNTRY },
+        id: { type: "string", description: "National company identifier as written locally; spaces, dashes and a country prefix are fine (e.g. CZ 00006947, FI 0112038-9, NO 974 760 673)." },
         name: { type: "string", description: "Optional. The company name as given on the invoice, contract or website." },
         vat_id: { type: "string", description: "Optional. The VAT number as given. Default: the one in the register." },
       },
@@ -44,12 +46,12 @@ export const TOOLS = [
     title: "Look up a company",
     annotations: { title: "Look up a company", ...READ_ONLY },
     description:
-      "Look up a company in the official government business register of a country by its national identifier (e.g. Czech IČO, French SIREN, Norwegian organisasjonsnummer). Returns name, status, legal form, address, VAT id and registration date. If you only have a name, call search_companies first.",
+      "Look up one company in the official government business register of its country by its national identifier (e.g. Czech IČO, French SIREN, Norwegian organisasjonsnummer). Returns name, status (active, in-liquidation, inactive or unknown), legal form, address, VAT id, registration date and the source URL; fields the register doesn't publish are left out. Says so when the register has no such company, and returns an invalid-id error when the check digit is wrong. If you only have a name, call search_companies first; to also check VAT, sanctions and insolvency, use verify_company instead.",
     inputSchema: {
       type: "object",
       properties: {
-        country: { type: "string", description: "ISO 3166-1 alpha-2 country code. Supported: see list_countries." },
-        id: { type: "string", description: "National company identifier, as written locally." },
+        country: { type: "string", description: COUNTRY },
+        id: { type: "string", description: "National company identifier as written locally; spaces, dashes and a country prefix are fine." },
       },
       required: ["country", "id"],
     },
@@ -58,12 +60,12 @@ export const TOOLS = [
     name: "search_companies",
     title: "Search companies by name",
     annotations: { title: "Search companies by name", ...READ_ONLY },
-    description: "Search companies by name in the official business register of a country. Returns ids to use with lookup_company.",
+    description: `Search companies by name in the official business register of one country. Returns up to limit matches, each with its national id, name and, where the register gives them, status and city; pass an id to lookup_company or verify_company. Available for ${searchList()}; other countries return an unsupported-operation error. For a worldwide name search of larger entities use lookup_lei. If several companies match, ask the user which one rather than guessing.`,
     inputSchema: {
       type: "object",
       properties: {
-        country: { type: "string", description: "ISO 3166-1 alpha-2 country code." },
-        query: { type: "string", description: "Company name or part of it." },
+        country: { type: "string", description: `ISO 3166-1 alpha-2 code, uppercase: ${searchList()}.` },
+        query: { type: "string", description: "Company name or a distinctive part of it, in the local spelling." },
         limit: { type: "number", description: "Maximum results (1–50, default 10)." },
       },
       required: ["country", "query"],
@@ -73,10 +75,10 @@ export const TOOLS = [
     name: "check_vat",
     title: "Check an EU VAT number",
     annotations: { title: "Check an EU VAT number", ...READ_ONLY },
-    description: "Check whether an EU VAT number is currently valid, using the European Commission's VIES service. Returns the registered name and address when the member state provides them.",
+    description: "Check whether an EU VAT number is currently valid, using the European Commission's VIES service. Covers the 27 EU member states and Northern Ireland (XI). Returns valid true or false, the normalized number and, when the member state publishes them, the registered name and address. VIES is sometimes unavailable for a member state; then the result says so instead of guessing. To check the company behind the number as well, use verify_company.",
     inputSchema: {
       type: "object",
-      properties: { vat_id: { type: "string", description: "VAT number with country prefix, e.g. CZ12345679." } },
+      properties: { vat_id: { type: "string", description: "EU VAT number with its two-letter country prefix, e.g. CZ00006947 or FR 40 303 265 045; spaces and dots are fine." } },
       required: ["vat_id"],
     },
   },
@@ -84,16 +86,17 @@ export const TOOLS = [
     name: "lookup_companies",
     title: "Look up many companies",
     annotations: { title: "Look up many companies", ...READ_ONLY },
-    description: "Look up several companies at once (max 50), possibly in different countries. Failures are reported per item.",
+    description: "Look up several companies at once (up to 50), possibly in different countries, in their official registers. Returns one entry per input in the same order, each with the company or an error (invalid id, not found, register unavailable), so one failure doesn't stop the rest. Use it for a supplier list; for a single company use lookup_company.",
     inputSchema: {
       type: "object",
       properties: {
         companies: {
           type: "array",
           maxItems: 50,
+          description: "The companies to look up.",
           items: {
             type: "object",
-            properties: { country: { type: "string" }, id: { type: "string" } },
+            properties: { country: { type: "string", description: COUNTRY }, id: { type: "string", description: "National company identifier as written locally." } },
             required: ["country", "id"],
           },
         },
@@ -106,7 +109,7 @@ export const TOOLS = [
     title: "Global LEI register (GLEIF)",
     annotations: { title: "Global LEI register (GLEIF)", ...READ_ONLY },
     description:
-      "Look up a Legal Entity Identifier, or search legal entities by name, in the worldwide GLEIF register. Works for any country, mostly for companies active in financial markets. Returns the national registration number when known.",
+      "Look up a Legal Entity Identifier, or search legal entities by name, in the worldwide GLEIF register. Works for any country, including ones without a supported national register, but only companies that have an LEI are in it, mostly those active in financial markets. Returns legal name, status, country, address and the national registration number when known. Give either lei (exact lookup) or name (search, up to limit results).",
     inputSchema: {
       type: "object",
       properties: {
@@ -120,7 +123,7 @@ export const TOOLS = [
     name: "list_countries",
     title: "Supported countries",
     annotations: { title: "Supported countries", ...READ_ONLY },
-    description: "List the countries and registers supported by lookup_company and search_companies.",
+    description: "List the national registers this server can query: country code, register name and URL, the ID type with an example, whether name search is available and whether an API key is needed. Call it when unsure whether a country is covered or what its ID looks like.",
     inputSchema: { type: "object", properties: {} },
   },
 ] as const;
