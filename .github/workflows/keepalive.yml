@@ -1,0 +1,18 @@
+# The hosted MCP server (corpdex.onrender.com) runs on a free plan that sleeps after
+# 15 minutes without traffic, so the first request then takes up to a minute.
+# A light request every 14 minutes keeps it responsive.
+name: Keep the hosted server awake
+
+on:
+  schedule:
+    - cron: "*/14 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --max-time 120 --retry 2 https://corpdex.onrender.com/ > /dev/null

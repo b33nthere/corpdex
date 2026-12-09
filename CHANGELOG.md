@@ -4,14 +4,21 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.2.2]
+
 ### Added
 
 - `--trust-proxy` for `corpdex mcp --http`: behind a reverse proxy, rate-limit each client by its `X-Forwarded-For` address.
-- Render Blueprint (`render.yaml`) for hosting the MCP server.
+- Render Blueprint (`render.yaml`) for hosting the MCP server, and a free hosted instance at `https://corpdex.onrender.com/mcp`.
+- Privacy policy for the hosted server (`PRIVACY.md`).
+- Website: https://b33nthere.github.io/corpdex/
+- Traditional Chinese introduction (`docs/README.zh-TW.md`), contributed by @lb1192176991-lab.
 
 ### Changed
 
 - The sanctions lists are parsed row by row: loading them takes about 250 MB of memory instead of 800 MB, and a quarter of the CPU time.
+- MCP tool descriptions say what each tool returns, which errors to expect, which countries it covers and when to use another tool. Tool titles are also set in `annotations.title`.
+- The HTTP server's rate limiter forgets an address a minute after its window started.
 
 ## [0.2.1]
 

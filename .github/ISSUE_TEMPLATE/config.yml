@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - name: Pick an open task
+    url: https://github.com/b33nthere/corpdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22%2C%22new+country%22
+    about: Countries and smaller tasks that are ready to take. Comment on one to claim it.

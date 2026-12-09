@@ -4,12 +4,12 @@
   "title": "Corpdex",
   "description": "Look up and verify companies in official registers of 14 countries, the LEI register and EU VAT.",
   "repository": { "url": "https://github.com/b33nthere/corpdex", "source": "github", "id": "1489015639" },
-  "version": "0.2.1",
+  "version": "0.2.2",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "corpdex",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "transport": { "type": "stdio" },
       "packageArguments": [{ "type": "positional", "value": "mcp" }],
       "environmentVariables": [
