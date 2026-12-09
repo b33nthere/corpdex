@@ -156,7 +156,7 @@ export function parseOfac(sdn: string, alt = ""): SanctionedEntity[] {
     if (r.length < 4 || blank(r[2])) continue; // r[2] = SDN_Type: individual, vessel, aircraft; empty for entities
     const name = blank(r[1]);
     if (!name) continue;
-    byNum.set(blank(r[0]), { list: "OFAC", name, aliases: [], program: blank(r[3]) || undefined, reference: `OFAC-${blank(r[0])}`, ids: [] });
+    byNum.set(blank(r[0]), { list: "OFAC", name, aliases: [], program: blank(r[3]).split(/\]\s*\[/).join(", ") || undefined, reference: `OFAC-${blank(r[0])}`, ids: [] });
   }
   for (const r of parseCsv(alt)) {
     const e = byNum.get(blank(r[0]));

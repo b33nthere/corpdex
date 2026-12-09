@@ -23,7 +23,7 @@ export const unXml = `<?xml version="1.0"?><CONSOLIDATED_LIST><INDIVIDUALS><INDI
 </ENTITIES></CONSOLIDATED_LIST>`;
 
 export const ofacSdn = [
-  '101,"MADE-UP HOLDINGS LIMITED",-0- ,"EXAMPLE-EO",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ',
+  '101,"MADE-UP HOLDINGS LIMITED",-0- ,"EXAMPLE-EO] [EXAMPLE2",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ',
   '102,"DOE, JOHN","individual","EXAMPLE-EO",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ',
   '103,"EXAMPLE VESSEL","vessel","EXAMPLE-EO",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ',
 ].join("\r\n");

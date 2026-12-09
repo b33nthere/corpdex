@@ -26,7 +26,7 @@ describe("sanctions lists", () => {
   });
 
   it("OFAC: no people, vessels or aircraft; aliases from ALT.CSV", () => {
-    expect(parseOfac(ofacSdn, ofacAlt)).toEqual([{ list: "OFAC", name: "MADE-UP HOLDINGS LIMITED", aliases: ["MUH TRADING"], program: "EXAMPLE-EO", reference: "OFAC-101", ids: [] }]);
+    expect(parseOfac(ofacSdn, ofacAlt)).toEqual([{ list: "OFAC", name: "MADE-UP HOLDINGS LIMITED", aliases: ["MUH TRADING"], program: "EXAMPLE-EO, EXAMPLE2", reference: "OFAC-101", ids: [] }]);
   });
 
   it("matches names regardless of case, accents and legal form, but not short acronyms", async () => {
