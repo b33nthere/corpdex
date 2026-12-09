@@ -1,0 +1,18 @@
+# Render Blueprint for the hosted MCP server (Streamable HTTP at /mcp).
+# Render dashboard → New → Blueprint → pick this repository. The free plan sleeps after
+# 15 minutes without traffic; the first request after that takes about a minute.
+services:
+  - type: web
+    name: corpdex
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: node --max-old-space-size=384 dist/mcp-bin.js --http --host 0.0.0.0 --trust-proxy
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # Optional: enables UK Companies House lookups. Set the value in the Render dashboard.
+      - key: COMPANIES_HOUSE_API_KEY
+        sync: false

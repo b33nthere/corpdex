@@ -329,7 +329,9 @@ Tools like claude.ai connectors or ChatGPT need a URL instead of a command. The 
 npx -y corpdex mcp --http --port 3000      # http://127.0.0.1:3000/mcp
 ```
 
-To host it for others, run it with `--host 0.0.0.0` behind HTTPS, use the [Dockerfile](Dockerfile), or deploy the [Cloudflare Worker example](examples/cloudflare-worker.mjs). It is stateless, checks the `Origin` header, and limits each IP to 60 requests a minute when it is reachable from outside (`--rate-limit` changes that).
+To host it for others, run it with `--host 0.0.0.0` behind HTTPS, use the [Dockerfile](Dockerfile), or deploy the [Cloudflare Worker example](examples/cloudflare-worker.mjs). It is stateless, checks the `Origin` header, and limits each IP to 60 requests a minute when it is reachable from outside (`--rate-limit` changes that). Behind a reverse proxy add `--trust-proxy`, so the limit applies to each client (from `X-Forwarded-For`) and not to the proxy.
+
+**Render.** The repository has a [Render Blueprint](render.yaml): in the Render dashboard choose New → Blueprint and pick your fork. It runs on the free plan (which sleeps after 15 minutes without traffic). The sanctions lists need about 250 MB of memory while they load, so a Cloudflare Worker on the free plan (10 ms of CPU per request) can't run the sanctions check; everything else works there.
 
 ## API reference
 

@@ -66,30 +66,91 @@ export interface SanctionsOptions extends Omit<HttpOptions, "country"> {
   lists?: SanctionsList[];
 }
 
-/** Minimal CSV parser: quoted fields, doubled quotes, line breaks inside quotes. Exported for tests. */
-export function parseCsv(text: string, delimiter = ","): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let quoted = false;
-  const s = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i]!;
-    if (quoted) {
-      if (c === '"') {
-        if (s[i + 1] === '"') (field += '"'), i++;
-        else quoted = false;
-      } else field += c;
-    } else if (c === '"' && field === "") quoted = true;
-    else if (c === delimiter) row.push(field), (field = "");
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && s[i + 1] === "\n") i++;
-      row.push(field), rows.push(row), (row = []), (field = "");
-    } else field += c;
+/**
+ * CSV rows, one at a time, so a large file never sits in memory as a table: quoted fields,
+ * doubled quotes, line breaks inside quotes.
+ */
+export function* csvRows(text: string, delimiter = ","): Generator<string[]> {
+  const n = text.length;
+  let i = text.charCodeAt(0) === 0xfeff ? 1 : 0;
+  const plain = (from: number) => {
+    let k = from;
+    while (k < n) {
+      const c = text[k];
+      if (c === delimiter || c === "\n" || c === "\r") break;
+      k++;
+    }
+    return k;
+  };
+  while (i < n) {
+    const row: string[] = [];
+    for (;;) {
+      let field: string;
+      if (text[i] === '"') {
+        const parts: string[] = [];
+        let j = i + 1;
+        for (;;) {
+          const q = text.indexOf('"', j);
+          if (q < 0) {
+            parts.push(text.slice(j));
+            i = n;
+            break;
+          }
+          if (text[q + 1] === '"') {
+            parts.push(text.slice(j, q + 1));
+            j = q + 2;
+            continue;
+          }
+          parts.push(text.slice(j, q));
+          i = q + 1;
+          break;
+        }
+        const end = plain(i);
+        field = parts.join("") + text.slice(i, end);
+        i = end;
+      } else {
+        const end = plain(i);
+        field = text.slice(i, end);
+        i = end;
+      }
+      row.push(field);
+      if (i >= n) {
+        yield row;
+        return;
+      }
+      if (text[i] === delimiter) {
+        i++;
+        if (i >= n) {
+          row.push("");
+          yield row;
+          return;
+        }
+        continue;
+      }
+      i += text[i] === "\r" && text[i + 1] === "\n" ? 2 : 1;
+      yield row;
+      break;
+    }
   }
-  if (field !== "" || row.length) row.push(field), rows.push(row);
-  return rows;
 }
+
+/** All CSV rows as an array. Exported for tests. */
+export const parseCsv = (text: string, delimiter = ","): string[][] => [...csvRows(text, delimiter)];
+
+/**
+ * A copy of a string that doesn't keep the source file alive. Slices of a big string can
+ * point into it, which would keep the whole 26 MB download in memory for as long as a name
+ * from it is kept.
+ */
+const own = (s: string): string => (s.length > 12 ? (JSON.parse(JSON.stringify(s)) as string) : s);
+const detach = (e: SanctionedEntity): SanctionedEntity => ({
+  list: e.list,
+  name: own(e.name),
+  aliases: e.aliases.map(own),
+  program: e.program && own(e.program),
+  reference: e.reference && own(e.reference),
+  ids: e.ids.map((x) => ({ number: own(x.number), country: x.country && own(x.country) })),
+});
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const decodeXml = (s: string) =>
@@ -103,7 +164,8 @@ const xmlTag = (xml: string, name: string) => {
 
 /** Parse the EU CSV (one row per name, address or document of an entry). Exported for tests. */
 export function parseEu(csv: string): SanctionedEntity[] {
-  const [head, ...rows] = parseCsv(csv, ";");
+  const rows = csvRows(csv, ";");
+  const head = rows.next().value as string[] | undefined;
   if (!head) return [];
   const col = (name: string) => head.indexOf(name);
   const [iId, iRef, iType, iProg, iName, iNum, iNumCountry] = [
@@ -132,7 +194,7 @@ export function parseEu(csv: string): SanctionedEntity[] {
     const better = latin(e.name) ? undefined : e.aliases.find(latin);
     if (better) (e.aliases = [e.name, ...e.aliases.filter((a) => a !== better)]), (e.name = better);
   }
-  return [...byId.values()].filter((e) => e.name);
+  return [...byId.values()].filter((e) => e.name).map(detach);
 }
 
 /** Parse the UN XML (only <ENTITY> entries). Exported for tests. */
@@ -145,25 +207,25 @@ export function parseUn(xml: string): SanctionedEntity[] {
     const aliases = [...block.matchAll(/<ALIAS_NAME>([^<]*)<\/ALIAS_NAME>/g)].map((a) => decodeXml(a[1]!).trim()).filter((a) => a && a !== name);
     out.push({ list: "UN", name, aliases, program: xmlTag(block, "UN_LIST_TYPE") || undefined, reference: xmlTag(block, "REFERENCE_NUMBER") || undefined, ids: [] });
   }
-  return out;
+  return out.map(detach);
 }
 
 /** Parse OFAC SDN.CSV and ALT.CSV (no header rows; entities have type "-0-"). Exported for tests. */
 export function parseOfac(sdn: string, alt = ""): SanctionedEntity[] {
   const blank = (s: string | undefined) => (s ?? "").trim().replace(/^-0-$/, "");
   const byNum = new Map<string, SanctionedEntity>();
-  for (const r of parseCsv(sdn)) {
+  for (const r of csvRows(sdn)) {
     if (r.length < 4 || blank(r[2])) continue; // r[2] = SDN_Type: individual, vessel, aircraft; empty for entities
     const name = blank(r[1]);
     if (!name) continue;
     byNum.set(blank(r[0]), { list: "OFAC", name, aliases: [], program: blank(r[3]).split(/\]\s*\[/).join(", ") || undefined, reference: `OFAC-${blank(r[0])}`, ids: [] });
   }
-  for (const r of parseCsv(alt)) {
+  for (const r of csvRows(alt)) {
     const e = byNum.get(blank(r[0]));
     const name = blank(r[3]);
     if (e && name && !e.aliases.includes(name)) e.aliases.push(name);
   }
-  return [...byNum.values()];
+  return [...byNum.values()].map(detach);
 }
 
 /** Normalized name key. Names shorter than 4 letters (acronyms like "ANO") are not matched: too many false hits. */

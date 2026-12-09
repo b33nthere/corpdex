@@ -4,6 +4,15 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- `--trust-proxy` for `corpdex mcp --http`: behind a reverse proxy, rate-limit each client by its `X-Forwarded-For` address.
+- Render Blueprint (`render.yaml`) for hosting the MCP server.
+
+### Changed
+
+- The sanctions lists are parsed row by row: loading them takes about 250 MB of memory instead of 800 MB, and a quarter of the CPU time.
+
 ## [0.2.1]
 
 ### Added

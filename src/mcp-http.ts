@@ -108,6 +108,21 @@ export interface ServeHttpOptions extends McpHttpOptions {
   host?: string;
   /** Requests per minute per client IP. Default 60 when reachable from outside, else unlimited. 0 turns it off. */
   rateLimitPerMinute?: number;
+  /**
+   * Behind a reverse proxy (Render, Fly, a load balancer), take the client IP for rate limiting
+   * from the first address in X-Forwarded-For. Only turn this on when a proxy sets that header,
+   * or clients could pick their own IP. Default false.
+   */
+  trustProxy?: boolean;
+}
+
+/** The client IP used for rate limiting. Exported for tests. */
+export function clientIp(remoteAddress: string | undefined, forwardedFor: string | string[] | undefined, trustProxy = false): string {
+  if (trustProxy) {
+    const first = (Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor)?.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return remoteAddress ?? "?";
 }
 
 /** Start an HTTP server for the MCP endpoint in Node. Resolves with the bound address. */
@@ -122,7 +137,7 @@ export async function serveHttp(options: ServeHttpOptions = {}): Promise<{ url: 
   const server = createServer(async (req, res) => {
     try {
       if (limit > 0) {
-        const ip = req.socket.remoteAddress ?? "?";
+        const ip = clientIp(req.socket.remoteAddress, req.headers["x-forwarded-for"], options.trustProxy);
         const now = Date.now();
         const h = hits.get(ip);
         if (!h || now - h.start > 60_000) hits.set(ip, { start: now, count: 1 });

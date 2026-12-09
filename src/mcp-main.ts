@@ -15,6 +15,7 @@ Options for --http
   --host <addr>          default 127.0.0.1; 0.0.0.0 to accept outside connections
   --allow-origin <url>   allow a browser origin (repeatable, "*" for all)
   --rate-limit <n>       requests per minute per IP (default 60 when not on 127.0.0.1, 0 = off)
+  --trust-proxy          behind a reverse proxy: rate-limit by the X-Forwarded-For client IP
 
 Environment: COMPANIES_HOUSE_API_KEY enables GB.
 `;
@@ -29,6 +30,7 @@ export async function runMcp(argv: string[]): Promise<void> {
       host: { type: "string" },
       "allow-origin": { type: "string", multiple: true },
       "rate-limit": { type: "string" },
+      "trust-proxy": { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
     },
@@ -46,6 +48,7 @@ export async function runMcp(argv: string[]): Promise<void> {
       host: o.host,
       allowedOrigins: o["allow-origin"],
       rateLimitPerMinute: o["rate-limit"] !== undefined ? Number(o["rate-limit"]) : undefined,
+      trustProxy: o["trust-proxy"] ?? false,
     });
     process.stderr.write(`corpdex MCP server listening on ${url}\n`);
     return;

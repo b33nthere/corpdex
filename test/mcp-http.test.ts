@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMcpHttpHandler, serveHttp } from "../src/mcp-http.js";
+import { clientIp, createMcpHttpHandler, serveHttp } from "../src/mcp-http.js";
 import { brreg } from "./fixtures.js";
 import { fakeFetch, NOW } from "./helpers.js";
 
@@ -84,5 +84,22 @@ describe("MCP over HTTP", () => {
     } finally {
       await server.close();
     }
+  });
+
+  it("behind a proxy, rate-limits each forwarded client separately", async () => {
+    const server = await serveHttp({ ...registry, port: 0, rateLimitPerMinute: 1, trustProxy: true });
+    try {
+      const ping = (ip: string) =>
+        fetch(server.url, { method: "POST", headers: { "x-forwarded-for": `${ip}, 10.0.0.1` }, body: '{"jsonrpc":"2.0","id":1,"method":"ping"}' }).then((r) => r.status);
+      expect([await ping("192.0.2.1"), await ping("192.0.2.2"), await ping("192.0.2.1")]).toEqual([200, 200, 429]);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("ignores X-Forwarded-For unless told to trust the proxy", () => {
+    expect(clientIp("10.0.0.1", "192.0.2.1")).toBe("10.0.0.1");
+    expect(clientIp("10.0.0.1", "192.0.2.1, 10.0.0.1", true)).toBe("192.0.2.1");
+    expect(clientIp(undefined, undefined, true)).toBe("?");
   });
 });
