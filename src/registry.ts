@@ -3,6 +3,7 @@ import { cached, type Cache } from "./cache.js";
 import { RegistryError } from "./errors.js";
 import { createHttp, type HttpOptions } from "./http.js";
 import type { Adapter, AdapterContext, Company, SearchResult } from "./types.js";
+import { isValidPtNipc } from "./validators.js";
 
 export interface RegistryOptions extends Omit<HttpOptions, "country"> {
   /** API keys per country, e.g. `{ GB: "…" }`. */
@@ -47,13 +48,24 @@ export function countries(options: Pick<RegistryOptions, "adapters"> = {}) {
   }));
 }
 
+/** Offline-only country, deliberately not exposed as a register adapter. */
+function normalizePt(input: string): string | null {
+  const id = input.trim().replace(/^PT/i, "").replace(/\s/g, "");
+  return /^[1-9][0-9]{8}$/.test(id) ? id : null;
+}
+
 /** Clean up an identifier for a country ("1234 5679" → "12345679"). `null` if it can't be one. */
 export function normalizeId(country: string, input: string, options: Pick<RegistryOptions, "adapters"> = {}): string | null {
+  if (options.adapters === undefined && upper(country) === "PT") return normalizePt(String(input));
   return adapterFor(country, options).normalize(String(input));
 }
 
 /** Format and check-digit test. No network. */
 export function validateId(country: string, input: string, options: Pick<RegistryOptions, "adapters"> = {}): boolean {
+  if (options.adapters === undefined && upper(country) === "PT") {
+    const id = normalizePt(String(input));
+    return id !== null && isValidPtNipc(id);
+  }
   const a = adapterFor(country, options);
   const id = a.normalize(String(input));
   return id !== null && a.validate(id);

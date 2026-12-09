@@ -103,6 +103,18 @@ export function isValidRoCui(id: string): boolean {
   return check === Number(id.at(-1));
 }
 
+/**
+ * Portuguese NIF/NIPC check digit (9 digits), weighted mod 11.
+ * https://proderam2020.madeira.gov.pt/images/documentos/Candidaturas/ACAPORAMA/Guia_de_validacao_M19.2.2.i_32929.pdf#page=3
+ * Checks format and arithmetic, not assignment or taxpayer category.
+ */
+export function isValidPtNipc(id: string): boolean {
+  if (id.length !== 9 || !/^[1-9][0-9]{8}$/.test(id)) return false;
+  const d = digits(id);
+  const r = mod11(d.slice(0, 8), [9, 8, 7, 6, 5, 4, 3, 2]);
+  return (r < 2 ? 0 : 11 - r) === d[8];
+}
+
 /** Legal Entity Identifier (ISO 17442): 20 characters, ISO 7064 MOD 97-10, remainder 1. */
 export function isValidLei(id: string): boolean {
   if (!/^[0-9A-Z]{18}\d{2}$/.test(id)) return false;
