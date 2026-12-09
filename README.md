@@ -15,7 +15,7 @@ Library, CLI, and an MCP server for Claude, Codex, Gemini, Cursor and other AI t
 [![npm](https://img.shields.io/npm/v/corpdex)](https://www.npmjs.com/package/corpdex)
 [![Glama MCP server](https://glama.ai/mcp/servers/b33nthere/corpdex/badges/score.svg)](https://glama.ai/mcp/servers/b33nthere/corpdex)
 
-[Quick start](#quick-start) · [Countries](#supported-registers) · [Connect your AI tool](#connect-your-ai-tool) · [API](#api-reference) · [Add your country](CONTRIBUTING.md#add-a-country) · [繁體中文](docs/README.zh-TW.md)
+[Website](https://b33nthere.github.io/corpdex/) · [Quick start](#quick-start) · [Countries](#supported-registers) · [Connect your AI tool](#connect-your-ai-tool) · [API](#api-reference) · [Add your country](CONTRIBUTING.md#add-a-country) · [繁體中文](docs/README.zh-TW.md)
 
 <img src="docs/demo.svg" alt="Terminal: looking up the Czech Ministry of Finance by its ID and checking its VAT number" width="760">
 
