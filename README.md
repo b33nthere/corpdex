@@ -114,6 +114,8 @@ The MCP server gives your assistant seven tools: `verify_company`, `lookup_compa
 
 It also offers three prompts, which most clients show as slash commands: **verify_supplier**, **find_company** and **check_invoice** (paste an invoice, get the supplier checked).
 
+**Try it before installing.** corpdex is listed on [Glama](https://glama.ai/mcp/servers/b33nthere/corpdex), where you can browse its tools, see its quality score and test it online with the [MCP Inspector](https://glama.ai/mcp/inspector).
+
 Every tool below runs the same command: **`npx -y corpdex mcp`**. Pick yours:
 
 <details open>
