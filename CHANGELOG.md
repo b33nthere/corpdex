@@ -4,6 +4,19 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.3.0]
+
+### Added
+
+- `validators.isValidPtNipc()`: Portuguese NIPC check digit, contributed by @SamDevlab.
+- `validators.isValidItVat()`: Italian partita IVA check digit, contributed by @SamDevlab.
+- Switzerland: names for all eCH-0097 v5.0 legal-form codes, contributed by @SamDevlab.
+
+### Changed
+
+- Poland: liquidation and bankruptcy are read from the explicit KRS section 6 fields. A cancelled or ended liquidation and a completed bankruptcy no longer show as `in-liquidation`. Contributed by @SamDevlab.
+- Latvia: a lookup also checks the official liquidation and insolvency datasets of the Register of Enterprises. If those datasets are unavailable, the status from the main register is kept. Contributed by @SamDevlab.
+
 ## [0.2.2]
 
 ### Added
