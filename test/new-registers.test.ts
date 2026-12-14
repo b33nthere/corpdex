@@ -42,9 +42,12 @@ describe("RO – ANAF", () => {
 
 describe("LV – Register of Enterprises", () => {
   const API = "https://data.gov.lv/dati/api/3/action/datastore_search";
+  const SQL = API + "_sql";
+  const LIQ = API + "?resource_id=59e7ec49-f1c6-4410-8ee6-e7737ac5eaee";
+  const empty = { success: true, result: { records: [] } };
 
   it("filters by regcode and maps the company", async () => {
-    const f = fakeFetch({ [API]: { body: fx.urLatvia } });
+    const f = fakeFetch({ [API]: { body: fx.urLatvia }, [LIQ]: { body: empty }, [SQL]: { body: empty } });
     const c = await lookup("LV", "LV49999999994", { fetch: f, now: NOW });
     expect(decodeURIComponent(String(f.mock.calls[0]![0]))).toContain('filters={"regcode":49999999994}');
     expect(c).toMatchObject({
@@ -62,6 +65,120 @@ describe("LV – Register of Enterprises", () => {
     const c = await lookup("LV", "49999999994", opts({ [API]: { body: { result: { records: [{ ...rec, closed: "L", terminated: "2020-02-02T00:00:00" }] } } } }));
     expect(c).toMatchObject({ status: "inactive", dissolvedOn: "2020-02-02" });
     expect(await lookup("LV", "49999999994", opts({ [API]: { body: { result: { records: [] } } } }))).toBeNull();
+  });
+
+  it("maps a current liquidation alongside the insolvency check", async () => {
+    const f = fakeFetch({
+      [API]: { body: fx.urLatvia },
+      [LIQ]: { body: { success: true, result: { records: [{ liquidation_type: "LIQUIDATION" }] } } },
+      [SQL]: { body: empty },
+    });
+    expect((await lookup("LV", "49999999994", { fetch: f, now: NOW }))?.status).toBe("in-liquidation");
+    expect(f.mock.calls).toHaveLength(3);
+    const request = new URL(String(f.mock.calls[1]![0]));
+    expect(JSON.parse(request.searchParams.get("filters")!)).toEqual({
+      legal_entity_registration_number: 49999999994, liquidation_type: "LIQUIDATION",
+    });
+  });
+
+  it("maps only an open insolvency, using the official SQL API null predicate", async () => {
+    const f = fakeFetch({
+      [API]: { body: fx.urLatvia }, [LIQ]: { body: empty },
+      [SQL]: { body: { success: true, result: { records: [{ proceeding_form: "INSOLVENCY" }] } } },
+    });
+    expect((await lookup("LV", "49999999994", { fetch: f, now: NOW }))?.status).toBe("in-liquidation");
+    const sql = new URL(String(f.mock.calls[2]![0])).searchParams.get("sql");
+    expect(sql).toContain("debtor_registration_number = 49999999994");
+    expect(sql).toContain("proceeding_form = 'INSOLVENCY'");
+    expect(sql).toContain("proceeding_ended_on IS NULL");
+    expect(sql).toContain("proceeding_started_on IS NOT NULL");
+  });
+
+  it.each([
+    [null],
+    [{ success: false }],
+    [{ success: true, result: {} }],
+    [{ success: true, result: { records: [{ liquidation_type: "ACTIVITY_TERMINATED" }] } }],
+  ])("falls back to the main record on an invalid liquidation response %j", async (body) => {
+    const f = fakeFetch({ [API]: { body: fx.urLatvia }, [LIQ]: { body }, [SQL]: { body: empty } });
+    expect((await lookup("LV", "49999999994", { fetch: f, now: NOW }))?.status).toBe("active");
+  });
+
+  it.each([new Error("network down"), { status: 503 }, { body: "not JSON" }])(
+    "preserves the main company when the SQL request fails: %j",
+    async (failure) => {
+      const f = fakeFetch({ [API]: { body: fx.urLatvia }, [LIQ]: { body: empty }, [SQL]: failure });
+      const c = await lookup("LV", "49999999994", { fetch: f, now: NOW, retries: 0 });
+      expect(c).toMatchObject({
+        id: "49999999994",
+        name: fx.urLatvia.result.records[0]!.name,
+        status: "active",
+        address: { formatted: "Paraugciems, Parauga iela 1, LV-1001" },
+      });
+    },
+  );
+
+  it("preserves the main record when both supplemental requests fail", async () => {
+    const f = fakeFetch({ [API]: { body: fx.urLatvia }, [LIQ]: new Error("network down"), [SQL]: { status: 503 } });
+    expect((await lookup("LV", "49999999994", { fetch: f, now: NOW, retries: 0 }))?.status).toBe("active");
+  });
+
+  it("retains a confirmed liquidation even if SQL fails", async () => {
+    const f = fakeFetch({
+      [API]: { body: fx.urLatvia },
+      [LIQ]: { body: { success: true, result: { records: [{ liquidation_type: "LIQUIDATION" }] } } },
+      [SQL]: new Error("network down"),
+    });
+    expect((await lookup("LV", "49999999994", { fetch: f, now: NOW, retries: 0 }))?.status).toBe("in-liquidation");
+  });
+
+  it("retains a confirmed insolvency even if the liquidation request fails", async () => {
+    const f = fakeFetch({
+      [API]: { body: fx.urLatvia },
+      [LIQ]: new Error("network down"),
+      [SQL]: { body: { success: true, result: { records: [{ proceeding_form: "INSOLVENCY" }] } } },
+    });
+    expect((await lookup("LV", "49999999994", { fetch: f, now: NOW, retries: 0 }))?.status).toBe("in-liquidation");
+  });
+
+  it("starts both supplemental requests before either needs to finish", async () => {
+    let release!: () => void;
+    let started!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const firstStarted = new Promise<void>((resolve) => { started = resolve; });
+    let sqlStarted = false;
+    const f: typeof fetch = async (input) => {
+      const request = String(input);
+      if (request.startsWith(LIQ)) {
+        started();
+        await gate;
+        return Response.json(empty);
+      }
+      if (request.startsWith(SQL)) {
+        sqlStarted = true;
+        return Response.json(empty);
+      }
+      return Response.json(fx.urLatvia);
+    };
+    const pending = lookup("LV", "49999999994", { fetch: f, now: NOW });
+    await firstStarted;
+    const concurrent = sqlStarted;
+    release();
+    expect((await pending)?.status).toBe("active");
+    expect(concurrent).toBe(true);
+  });
+
+  it("does not swallow an error from the main register", async () => {
+    const f = fakeFetch({ [API]: { status: 503 } });
+    await expect(lookup("LV", "49999999994", { fetch: f, now: NOW, retries: 0 })).rejects.toMatchObject({ code: "unavailable" });
+    expect(f.mock.calls).toHaveLength(1);
+  });
+
+  it("keeps inactive precedence without querying the secondary datasets", async () => {
+    const rec = { ...fx.urLatvia.result.records[0]!, closed: "L" };
+    const f = fakeFetch({ [API]: { body: { result: { records: [rec] } } } });
+    expect((await lookup("LV", "49999999994", { fetch: f, now: NOW }))?.status).toBe("inactive");
+    expect(f.mock.calls).toHaveLength(1);
   });
 
   it("not found during the daily reload → unavailable, not null", async () => {
