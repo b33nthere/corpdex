@@ -1,5 +1,7 @@
 # corpdex（繁體中文簡介）
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-b33nthere-corpdex-17b3a3b2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-b33nthere-corpdex-17b3a3b2)
+
 **在政府官方登記冊中查詢並驗證公司。** 涵蓋 14 個國家登記冊、全球 LEI 登記冊與歐盟 VAT 查驗。一個 API、統一的資料格式。提供程式庫（library）、命令列工具（CLI），以及供 Claude、Codex、Gemini、Cursor 等 AI 工具使用的 MCP server。
 
 完整文件請見 [英文 README](../README.md)。

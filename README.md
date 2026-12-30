@@ -16,6 +16,8 @@ Library, CLI, and an MCP server for Claude, Codex, Gemini, Cursor and other AI t
 [![Glama MCP server](https://glama.ai/mcp/servers/b33nthere/corpdex/badges/score.svg)](https://glama.ai/mcp/servers/b33nthere/corpdex)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/b33nthere/corpdex/badge)](https://scorecard.dev/viewer/?uri=github.com/b33nthere/corpdex)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-b33nthere-corpdex-17b3a3b2/badge.svg)](https://www.tensorblock.co/mcp/servers/github-b33nthere-corpdex-17b3a3b2)
+
 [Website](https://b33nthere.github.io/corpdex/) · [Quick start](#quick-start) · [Countries](#supported-registers) · [Connect your AI tool](#connect-your-ai-tool) · [API](#api-reference) · [Add your country](CONTRIBUTING.md#add-a-country) · [繁體中文](docs/README.zh-TW.md)
 
 <img src="docs/demo.svg" alt="Terminal: looking up the Czech Ministry of Finance by its ID and checking its VAT number" width="760">
