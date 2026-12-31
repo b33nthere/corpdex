@@ -85,6 +85,11 @@ export function isValidLtCode(id: string): boolean {
   return r === d[8];
 }
 
+/** Irish company number (CRO): 1 to 6 digits without leading zeros. It has no check digit, so this only checks the format. */
+export function isValidIeCompanyNumber(id: string): boolean {
+  return /^[1-9]\d{0,5}$/.test(id);
+}
+
 /** Swiss UID (CHE-123.456.789) as 9 digits: weights 5,4,3,2,7,6,5,4, check = 11 - r; 10 is never issued. */
 export function isValidChUid(id: string): boolean {
   if (!/^\d{9}$/.test(id)) return false;

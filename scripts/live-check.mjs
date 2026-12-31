@@ -8,6 +8,7 @@ const LOOKUPS = [
   ["EE", "70000310"],   // Centre of Registers and Information Systems
   ["FI", "0112038-9"],  // Nokia Oyj
   ["FR", "120027016"],  // INSEE
+  ["IE", "104547"],     // Ryanair DAC
   ["LT", "124110246"],  // State Enterprise Centre of Registers
   ["LV", "40008234596"], // a registered association in Riga
   ["NO", "974760673"],  // Register Centre in Brønnøysund
@@ -15,7 +16,7 @@ const LOOKUPS = [
   ["RO", "1590082"],    // OMV Petrom SA
   ["SK", "00166197"],   // Statistical Office of the Slovak Republic
 ];
-const SEARCHES = [["CH", "Nestlé"], ["CZ", "ministerstvo"], ["EE", "registrite"], ["FI", "nokia"], ["FR", "insee"], ["LT", "Registrų centras"], ["LV", "Latvijas"], ["NO", "brønnøysund"], ["SK", "štatistický"]];
+const SEARCHES = [["CH", "Nestlé"], ["CZ", "ministerstvo"], ["EE", "registrite"], ["FI", "nokia"], ["FR", "insee"], ["IE", "ryanair"], ["LT", "Registrų centras"], ["LV", "Latvijas"], ["NO", "brønnøysund"], ["SK", "štatistický"]];
 
 if (process.env.COMPANIES_HOUSE_API_KEY) LOOKUPS.push(["GB", "00102498"]);
 const options = { apiKeys: { GB: process.env.COMPANIES_HOUSE_API_KEY } };

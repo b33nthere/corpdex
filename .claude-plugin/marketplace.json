@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "corpdex",
-      "description": "Look up and verify companies in 14 official government registers, the GLEIF LEI register and EU VIES, with EU/UN/OFAC sanctions and Czech insolvency checks.",
+      "description": "Look up and verify companies in 15 official government registers, the GLEIF LEI register and EU VIES, with EU/UN/OFAC sanctions and Czech insolvency checks.",
       "source": "./plugin",
       "category": "productivity",
       "homepage": "https://github.com/b33nthere/corpdex"

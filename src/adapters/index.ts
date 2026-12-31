@@ -5,6 +5,7 @@ import { ee } from "./ee.js";
 import { fi } from "./fi.js";
 import { fr } from "./fr.js";
 import { gb } from "./gb.js";
+import { ie } from "./ie.js";
 import { il } from "./il.js";
 import { lt } from "./lt.js";
 import { lv } from "./lv.js";
@@ -19,6 +20,6 @@ import { tw } from "./tw.js";
  * Adding a country? Create `src/adapters/<code>.ts` and add it here.
  * See CONTRIBUTING.md → "Add a country".
  */
-export const builtinAdapters: Adapter[] = [ch, cz, ee, fi, fr, gb, il, lt, lv, no, pl, ro, sk, tw];
+export const builtinAdapters: Adapter[] = [ch, cz, ee, fi, fr, gb, ie, il, lt, lv, no, pl, ro, sk, tw];
 
-export { ch, cz, ee, fi, fr, gb, il, lt, lv, no, pl, ro, sk, tw };
+export { ch, cz, ee, fi, fr, gb, ie, il, lt, lv, no, pl, ro, sk, tw };

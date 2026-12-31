@@ -4,6 +4,17 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+## [0.4.0]
+
+### Added
+
+- Ireland (`IE`): lookup by company number and search by name in the open data of the Companies Registration Office. Free, no key.
+- `validators.isValidIeCompanyNumber()`: format check for Irish company numbers.
+
+### Changed
+
+- Name comparison treats Irish and British legal forms written in full like their abbreviations, so `Example DAC` matches `EXAMPLE DESIGNATED ACTIVITY COMPANY`.
+
 ## [0.3.0]
 
 ### Added

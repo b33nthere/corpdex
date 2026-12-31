@@ -2,14 +2,14 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.b33nthere/corpdex",
   "title": "Corpdex",
-  "description": "Look up and verify companies in official registers of 14 countries, the LEI register and EU VAT.",
+  "description": "Look up and verify companies in official registers of 15 countries, the LEI register and EU VAT.",
   "repository": { "url": "https://github.com/b33nthere/corpdex", "source": "github", "id": "1489015639" },
-  "version": "0.3.0",
+  "version": "0.4.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "corpdex",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "transport": { "type": "stdio" },
       "packageArguments": [{ "type": "positional", "value": "mcp" }],
       "environmentVariables": [

@@ -5,7 +5,7 @@
 # corpdex
 
 **Look up and verify companies in official government registers.**<br>
-14 national registers, the global LEI register and EU VAT checks. One API, one data shape.<br>
+15 national registers, the global LEI register and EU VAT checks. One API, one data shape.<br>
 Library, CLI, and an MCP server for Claude, Codex, Gemini, Cursor and other AI tools.
 
 [![CI](https://github.com/b33nthere/corpdex/actions/workflows/ci.yml/badge.svg)](https://github.com/b33nthere/corpdex/actions/workflows/ci.yml)
@@ -98,6 +98,7 @@ Names are compared without accents, punctuation and legal-form words, so `CEZ a.
 | FI | Finland | YTJ | Y-tunnus | ✅ | – |
 | FR | France | Recherche d'entreprises (SIRENE) | SIREN / SIRET | ✅ | – |
 | GB | United Kingdom | Companies House | Company number | ✅ | [free](https://developer.company-information.service.gov.uk/) |
+| IE | Ireland | Companies Registration Office (open data) | Company number | ✅ | – |
 | IL | Israel | Registrar of Companies (open data) | מספר חברה (company number) | ✅ | – |
 | LT | Lithuania (beta) | Register of Legal Entities (open data) | Juridinio asmens kodas | ✅ | – |
 | LV | Latvia | Register of Enterprises (open data) | Reģistrācijas numurs | ✅ | – |
@@ -476,7 +477,8 @@ Each country is one adapter file in [`src/adapters/`](src/adapters). It cleans u
   - **CH:** the UID register covers every Swiss business, not only commercial-register entries, and allows about 20 requests a minute.
   - **RO:** data comes from the tax authority. It includes every registered company, but has no name search.
   - **LT (beta):** the open-data API has no street addresses, and its filtered queries are sometimes so slow that lookups time out.
-  - **LV:** shows dissolved companies as inactive, but cannot tell when a company is in liquidation. The portal reloads the data every day; for about an hour after that, a lookup that finds nothing answers `unavailable` instead of "not found".
+  - **IE:** the open data is a daily snapshot, so a new company or a status change can take a day or more to appear. Companies listed for strike-off get the status `unknown`. Company numbers have no check digit. Contains Irish Public Sector Data licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence.
+  - **LV:** a lookup also checks the official liquidation and insolvency datasets; search results show only the basic status. The portal reloads the data every day; for about an hour after that, a lookup that finds nothing answers `unavailable` instead of "not found".
   - **EE:** uses the register website's search endpoint, as there is no JSON API.
   - **PL:** covers companies (KRS), but not sole traders (CEIDG).
   - **TW:** covers companies (公司), not sole proprietorships (商業). Name search finds registered (active) companies only.
@@ -486,7 +488,7 @@ Each country is one adapter file in [`src/adapters/`](src/adapters). It cleans u
 
 ## Contributing
 
-New countries are the most valuable help: Denmark, the Netherlands, Belgium, Sweden, Ireland, Australia, New Zealand and Croatia are [open for the taking](https://github.com/b33nthere/corpdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22new+country%22). Each one is a single adapter file plus tests, and [CONTRIBUTING.md](CONTRIBUTING.md) walks you through it. Smaller tasks are labelled [good first issue](https://github.com/b33nthere/corpdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Comment on an issue to claim it; pull requests get a review within a day or two.
+New countries are the most valuable help: Denmark, the Netherlands, Belgium, Sweden, Australia, New Zealand and Croatia are [open for the taking](https://github.com/b33nthere/corpdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22new+country%22). Each one is a single adapter file plus tests, and [CONTRIBUTING.md](CONTRIBUTING.md) walks you through it. Smaller tasks are labelled [good first issue](https://github.com/b33nthere/corpdex/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Comment on an issue to claim it; pull requests get a review within a day or two.
 
 ```sh
 npm install && npm test   # offline unit tests

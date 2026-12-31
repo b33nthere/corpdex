@@ -5,7 +5,7 @@
  * Invented ids that pass the check-digit tests:
  *   CZ/SK 12345679 · PL 0000123456 · FR 123456782 · FI 1234567-1
  *   NO 123456785 · EE 12345678 · GB 01234567 · CH 123456788
- *   LT 123456786 · LV 49999999994 · RO 12345674 · LEI EXAMPLE0BAKERY000006
+ *   LT 123456786 · LV 49999999994 · IE 999999 · RO 12345674 · LEI EXAMPLE0BAKERY000006
  */
 
 export const ares = {
@@ -220,6 +220,28 @@ export const urLatvia = {
         index: 1001,
       },
     ],
+  },
+};
+
+export const croIreland = {
+  success: true,
+  result: {
+    records: [
+      {
+        company_num: 999999,
+        company_name: "EXAMPLE BAKERY LIMITED",
+        company_status: "Normal ",
+        company_type: "LTD - Private Company Limited by Shares",
+        company_reg_date: "2015-03-02T00:00:00",
+        comp_dissolved_date: null,
+        company_address_1: " 1 EXAMPLE STREET",
+        company_address_2: "EXAMPLETOWN",
+        company_address_3: null,
+        company_address_4: "CO.  EXAMPLE",
+        eircode: "X99X9X9",
+      },
+    ],
+    total: 1,
   },
 };
 

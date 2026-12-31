@@ -8,14 +8,22 @@ const fold = (s: string) =>
 
 /** Legal-form words left out when names are compared ("ACME s.r.o." = "Acme"). */
 const LEGAL_WORDS = new Set(
-  "sro spol as akc vos ks zs ops sp z oo zoo gmbh mbh ag kg ohg ug ev sa sarl sas sasu sca snc eurl srl spa ltd limited plc llp lp llc inc corp corporation co company oy oyj ab publ asa ans da sia uab ab ou mtu tu se nv bv cv the and".split(
+  "sro spol as akc vos ks zs ops sp z oo zoo gmbh mbh ag kg ohg ug ev sa sarl sas sasu sca snc eurl srl spa ltd limited plc llp lp llc inc corp corporation co company oy oyj ab publ asa ans da sia uab ab ou mtu tu se nv bv cv dac clg uc the and".split(
     " ",
   ),
 );
 
+/** Irish and British legal forms written in full → the abbreviations above. */
+const LONG_FORMS: [RegExp, string][] = [
+  [/\bdesignated activity company\b/g, "dac"],
+  [/\bpublic limited company\b/g, "plc"],
+  [/\bcompany limited by guarantee\b/g, "clg"],
+  [/\bunlimited company\b/g, "uc"],
+];
+
 /** Words of a company name without accents, punctuation and legal-form words. Exported for tests. */
 export function nameWords(name: string): string[] {
-  const words = fold(name)
+  const words = LONG_FORMS.reduce((s, [long, short]) => s.replace(long, short), fold(name))
     .replace(/&/g, " and ")
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
